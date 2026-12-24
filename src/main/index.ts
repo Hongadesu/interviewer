@@ -6,6 +6,11 @@ import { openDatabase } from './db'
 import { createApplicationsRepository } from './db/applications'
 import { registerIpc } from './ipc'
 
+// Keeps unreleased migrations away from real data. Must run before the app is ready.
+if (is.dev && !app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', join(app.getPath('appData'), 'interviewer-dev'))
+}
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1280,

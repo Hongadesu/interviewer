@@ -26,8 +26,12 @@ npm run dev
 
 ## 資料位置
 
-SQLite 資料庫位於 Electron 的 `userData` 目錄，Windows 為 `%APPDATA%\interviewer\app.db`。
-開發模式與打包後的 app 共用同一份資料；備份時請先關閉 app。
+SQLite 資料庫位於 Electron 的 `userData` 目錄。開發與打包使用不同的資料庫，避免開發中的變更影響真實資料。Windows 的位置：
+
+- **打包後的 app**：`%APPDATA%\interviewer\app.db`
+- **從原始碼執行**（`npm run dev`、`npm start`）：`%APPDATA%\interviewer-dev\app.db`
+
+執行時可用 `--user-data-dir` 指定其他目錄；備份時請先關閉 app。
 
 ## 指令
 
