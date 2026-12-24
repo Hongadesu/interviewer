@@ -5,3 +5,8 @@ out
 .eslintcache
 *.log*
 storybook-static
+prds/
+
+# agent
+.opencode/
+.claude/
