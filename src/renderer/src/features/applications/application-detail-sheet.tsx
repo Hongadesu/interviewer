@@ -1,0 +1,21 @@
+import { Sheet, SheetContent } from '@/components/ui/sheet'
+
+export interface ApplicationDetailSheetProps {
+  open: boolean
+  onClose: () => void
+  children: React.ReactNode
+}
+
+export function ApplicationDetailSheet({
+  open,
+  onClose,
+  children
+}: ApplicationDetailSheetProps): React.JSX.Element {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-lg">
+        {children}
+      </SheetContent>
+    </Sheet>
+  )
+}

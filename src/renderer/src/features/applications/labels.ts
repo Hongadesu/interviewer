@@ -1,4 +1,4 @@
-import type { Outcome, Stage } from '@shared/applications'
+import type { Outcome, Stage, WorkMode } from '@shared/applications'
 
 export const STAGE_LABELS: Record<Stage, string> = {
   saved: '收藏',
@@ -14,4 +14,10 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   rejected: '未錄取',
   withdrawn: '主動放棄',
   ghosted: '無回音'
+}
+
+export const WORK_MODE_LABELS: Record<WorkMode, string> = {
+  onsite: '現場',
+  hybrid: '混合',
+  remote: '遠端'
 }

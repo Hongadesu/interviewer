@@ -7,7 +7,7 @@ import { showMoveToast } from './show-move-toast'
 
 const meta = {
   title: 'Applications/MoveToast',
-  args: { applicationId: 1, company: '晨星科技', stage: 'interviewing', onUndo: fn() },
+  args: { applicationId: 1, company: 'XX科技', stage: 'interviewing', onUndo: fn() },
   argTypes: { stage: { control: 'select', options: STAGES } },
   render: (args) => (
     <div className="h-40">
@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '移動應徵' }))
-    await expect(await screen.findByText('晨星科技 已移到「面試中」')).toBeInTheDocument()
+    await expect(await screen.findByText('XX科技 已移到「面試中」')).toBeInTheDocument()
   }
 }
 

@@ -3,7 +3,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { ApplicationCardMenu } from './application-card-menu'
 
 async function openMenu(canvasElement: HTMLElement): Promise<void> {
-  within(canvasElement).getByRole('button', { name: '晨星科技 的操作' }).focus()
+  within(canvasElement).getByRole('button', { name: 'XX科技 的操作' }).focus()
   await userEvent.keyboard('{Enter}')
   await screen.findByRole('menu')
 }
@@ -12,7 +12,7 @@ const meta = {
   title: 'Applications/ApplicationCardMenu',
   component: ApplicationCardMenu,
   args: {
-    company: '晨星科技',
+    company: 'XX科技',
     stage: 'applied',
     onMoveToStage: fn(),
     onMoveUp: fn(),

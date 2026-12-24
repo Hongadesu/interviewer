@@ -41,7 +41,7 @@ export const ClearSearch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const search = canvas.getByRole('searchbox', { name: '搜尋公司或職稱' })
-    await userEvent.type(search, '晨星')
+    await userEvent.type(search, 'XX')
     await expect(canvas.getByRole('status')).toHaveTextContent('符合 1 筆')
 
     await userEvent.click(canvas.getByRole('button', { name: '清除搜尋' }))

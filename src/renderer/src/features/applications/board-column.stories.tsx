@@ -30,7 +30,7 @@ const applications = [
   buildApplication({ id: 1 }),
   buildApplication({
     id: 2,
-    company: '海岸設計',
+    company: 'XX設計',
     title: 'UI 工程師',
     stageEnteredAt: STORY_NOW.toISOString()
   }),

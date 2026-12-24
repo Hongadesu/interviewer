@@ -13,7 +13,7 @@ const meta = {
     onOpen: fn(),
     menu: (
       <ApplicationCardMenu
-        company="晨星科技"
+        company="XX科技"
         stage="applied"
         onMoveToStage={fn()}
         onMoveUp={fn()}
@@ -37,10 +37,10 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /晨星科技 ?前端工程師/ }))
+    await userEvent.click(canvas.getByRole('button', { name: /XX科技 ?前端工程師/ }))
     await expect(args.onOpen).toHaveBeenCalledOnce()
 
-    await userEvent.click(canvas.getByRole('button', { name: '晨星科技 的操作' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'XX科技 的操作' }))
     await expect(args.onOpen).toHaveBeenCalledOnce()
     await userEvent.keyboard('{Escape}')
   }

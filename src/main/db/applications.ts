@@ -11,6 +11,7 @@ import {
   type StageChange,
   type UpdateApplicationInput
 } from '@shared/applications'
+import { toLocalDate } from '@shared/local-date'
 
 import type { Db } from '.'
 
@@ -257,10 +258,4 @@ function contactDateToTimestamp(date: string, current: Date): string {
   const today = toLocalDate(current)
   if (date > today) throw new Error('最後聯絡日期不可晚於今天')
   return (date === today ? current : timestamp).toISOString()
-}
-
-function toLocalDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
 }
