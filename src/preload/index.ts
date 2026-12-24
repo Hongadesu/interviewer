@@ -18,6 +18,16 @@ const api: AppApi = {
     undoMove: (applicationId, stageChangeId) =>
       invoke(IPC.applicationsUndoMove, applicationId, stageChangeId),
     remove: (id) => invoke(IPC.applicationsRemove, id)
+  },
+  events: {
+    list: () => invoke(IPC.eventsList),
+    create: (input) => invoke(IPC.eventsCreate, input),
+    update: (id, input) => invoke(IPC.eventsUpdate, id, input),
+    recordResult: (id, input) => invoke(IPC.eventsRecordResult, id, input),
+    complete: (id) => invoke(IPC.eventsComplete, id),
+    cancel: (id) => invoke(IPC.eventsCancel, id),
+    reopen: (id) => invoke(IPC.eventsReopen, id),
+    remove: (id) => invoke(IPC.eventsRemove, id)
   }
 }
 

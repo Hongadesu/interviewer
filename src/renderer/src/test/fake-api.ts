@@ -1,4 +1,5 @@
 import type { ApplicationDetail } from '@shared/applications'
+import { getNextRound, type EventDetail } from '@shared/events'
 import type { AppApi } from '@shared/ipc'
 import { buildApplicationDetail } from '@/features/applications/story-fixtures'
 
@@ -14,46 +15,131 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
     return application
   }
 
+  function findEvent(id: number): EventDetail {
+    const event = applications.flatMap(({ events }) => events).find((item) => item.id === id)
+    if (!event) throw new Error('找不到這個行程')
+    return event
+  }
+
+  function storeEvents(applicationId: number, events: EventDetail[]): void {
+    applications = applications.map((item) =>
+      item.id === applicationId ? { ...item, events } : item
+    )
+  }
+
+  function saveEvent(event: EventDetail): EventDetail {
+    const { events } = find(event.applicationId)
+    storeEvents(event.applicationId, [...events.filter(({ id }) => id !== event.id), event])
+    return event
+  }
+
+  const applicationsApi: AppApi['applications'] = {
+    list: async () => applications,
+    get: async (id) => find(id),
+    create: async ({ company, title, url = '', stage, outcome = null }) => {
+      const created = buildApplicationDetail({
+        id: nextId++,
+        company,
+        title,
+        url,
+        stage,
+        outcome
+      })
+      applications = [created, ...applications]
+      return created
+    },
+    update: async (id, changes) => {
+      const updated = { ...find(id), ...changes }
+      applications = applications.map((item) => (item.id === id ? updated : item))
+      return updated
+    },
+    move: async ({ id, stage, outcome = null, index = 0 }) => {
+      const current = find(id)
+      const before = applications
+      const others = applications.filter((item) => item.id !== id)
+      const next = others.filter((item) => item.stage === stage)[index]
+      applications = others.toSpliced(next ? others.indexOf(next) : others.length, 0, {
+        ...current,
+        stage,
+        outcome
+      })
+      if (current.stage === stage) return { stageChangeId: null }
+      undoSnapshots.set(nextId, before)
+      return { stageChangeId: nextId++ }
+    },
+    undoMove: async (_, stageChangeId) => {
+      applications = undoSnapshots.get(stageChangeId)!
+    },
+    remove: async (id) => {
+      applications = applications.filter((item) => item.id !== id)
+    }
+  }
+
   return {
-    applications: {
-      list: async () => applications,
-      get: async (id) => find(id),
-      create: async ({ company, title, url = '', stage, outcome = null }) => {
-        const created = buildApplicationDetail({
+    applications: applicationsApi,
+    events: {
+      list: async () => applications.flatMap(({ events }) => events),
+      create: async (input) => {
+        const { type, title = '', schedule, interview } = input
+        const application =
+          'newApplication' in input
+            ? await applicationsApi.create(input.newApplication)
+            : find(input.applicationId)
+        const round = interview?.round ?? getNextRound(application.events)
+        const isInterview = type === 'interview'
+        return saveEvent({
           id: nextId++,
-          company,
+          applicationId: application.id,
+          company: application.company,
+          applicationTitle: application.title,
+          type,
           title,
-          url,
-          stage,
-          outcome
+          schedule,
+          completedAt: null,
+          cancelledAt: null,
+          round: isInterview ? round : null,
+          result: null,
+          interview: isInterview
+            ? {
+                format: null,
+                location: '',
+                interviewers: '',
+                preparationNotes: '',
+                review: '',
+                ...interview,
+                round
+              }
+            : null
         })
-        applications = [created, ...applications]
-        return created
       },
-      update: async (id, changes) => {
-        const updated = { ...find(id), ...changes }
-        applications = applications.map((item) => (item.id === id ? updated : item))
-        return updated
+      update: async (id, { interview: changes, ...fields }) => {
+        const event = findEvent(id)
+        const interview = event.interview && { ...event.interview, ...changes }
+        return saveEvent({ ...event, ...fields, interview, round: interview?.round ?? null })
       },
-      move: async ({ id, stage, outcome = null, index = 0 }) => {
-        const current = find(id)
-        const before = applications
-        const others = applications.filter((item) => item.id !== id)
-        const next = others.filter((item) => item.stage === stage)[index]
-        applications = others.toSpliced(next ? others.indexOf(next) : others.length, 0, {
-          ...current,
-          stage,
-          outcome
+      recordResult: async (id, { result, review }) => {
+        const event = findEvent(id)
+        return saveEvent({
+          ...event,
+          result,
+          completedAt: new Date().toISOString(),
+          interview: event.interview && {
+            ...event.interview,
+            review: review ?? event.interview.review
+          }
         })
-        if (current.stage === stage) return { stageChangeId: null }
-        undoSnapshots.set(nextId, before)
-        return { stageChangeId: nextId++ }
       },
-      undoMove: async (_, stageChangeId) => {
-        applications = undoSnapshots.get(stageChangeId)!
-      },
+      complete: async (id) =>
+        saveEvent({ ...findEvent(id), completedAt: new Date().toISOString() }),
+      cancel: async (id) => saveEvent({ ...findEvent(id), cancelledAt: new Date().toISOString() }),
+      reopen: async (id) =>
+        saveEvent({ ...findEvent(id), completedAt: null, cancelledAt: null, result: null }),
       remove: async (id) => {
-        applications = applications.filter((item) => item.id !== id)
+        const { applicationId } = findEvent(id)
+        storeEvents(
+          applicationId,
+          find(applicationId).events.filter((event) => event.id !== id)
+        )
       }
     }
   }

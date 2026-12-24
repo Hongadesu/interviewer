@@ -4,6 +4,7 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDatabase } from './db'
 import { createApplicationsRepository } from './db/applications'
+import { createEventsRepository } from './db/events'
 import { registerIpc } from './ipc'
 
 // Keeps unreleased migrations away from real data. Must run before the app is ready.
@@ -51,7 +52,8 @@ app.whenReady().then(() => {
 
   const db = openDatabase(join(app.getPath('userData'), 'app.db'))
   app.on('will-quit', () => db.close())
-  registerIpc(createApplicationsRepository(db))
+  const applications = createApplicationsRepository(db)
+  registerIpc({ applications, events: createEventsRepository(db, applications) })
 
   createWindow()
 

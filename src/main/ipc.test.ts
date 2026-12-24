@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApplicationDetail, ApplicationSummary } from '@shared/applications'
+import type { EventDetail } from '@shared/events'
 import { IPC, type IpcChannel, type IpcResult } from '@shared/ipc'
 import { openDatabase, type Db } from './db'
 import { createApplicationsRepository } from './db/applications'
+import { createEventsRepository } from './db/events'
 import { registerIpc } from './ipc'
 
 type Handler = (event: unknown, ...args: unknown[]) => IpcResult<unknown>
@@ -16,13 +18,18 @@ function invoke(channel: IpcChannel, ...args: unknown[]): IpcResult<unknown> {
   return (handlers.get(channel) as Handler)({}, ...args)
 }
 
+function register(db: Db): void {
+  const applications = createApplicationsRepository(db)
+  registerIpc({ applications, events: createEventsRepository(db, applications) })
+}
+
 describe('applications IPC', () => {
   const validInput = { company: 'Acme', title: 'Engineer', stage: 'saved' }
   let db: Db
 
   beforeEach(() => {
     db = openDatabase(':memory:')
-    registerIpc(createApplicationsRepository(db))
+    register(db)
   })
   afterEach(() => {
     db.close()
@@ -102,5 +109,100 @@ describe('applications IPC', () => {
       message: '發生未預期的錯誤，請再試一次'
     })
     expect(log).toHaveBeenCalledOnce()
+  })
+})
+
+describe('events IPC', () => {
+  const application = { company: 'Acme', title: 'Engineer', stage: 'applied' }
+  const allDay = { isAllDay: true, startsAt: '2026-12-31', endsAt: null, timeZone: null }
+  const timed = {
+    isAllDay: false,
+    startsAt: '2026-01-05T06:00:00.000Z',
+    endsAt: '2026-01-05T07:00:00.000Z',
+    timeZone: 'Asia/Taipei'
+  }
+  const interview = { applicationId: 1, type: 'interview', schedule: timed }
+  let db: Db
+
+  beforeEach(() => {
+    db = openDatabase(':memory:')
+    register(db)
+    invoke(IPC.applicationsCreate, application)
+  })
+  afterEach(() => db.close())
+
+  function list(): unknown {
+    return (invoke(IPC.eventsList) as { data: unknown }).data
+  }
+
+  it('given a created interview, when each operation is invoked, then the stored data changes', () => {
+    const { data } = invoke(IPC.eventsCreate, {
+      ...interview,
+      interview: { round: 2, format: 'video' }
+    }) as { data: EventDetail }
+    const { id } = data
+
+    invoke(IPC.eventsUpdate, id, { title: 'Manager', interview: { format: null } })
+    expect(invoke(IPC.eventsRecordResult, id, { result: 'passed', review: 'Good' })).toMatchObject({
+      data: { title: 'Manager', round: 2, result: 'passed', interview: { format: null } }
+    })
+
+    invoke(IPC.eventsReopen, id)
+    invoke(IPC.eventsCancel, id)
+    expect(list()).toMatchObject([{ id, result: null, cancelledAt: expect.any(String) }])
+
+    invoke(IPC.eventsRemove, id)
+    expect(list()).toEqual([])
+  })
+
+  it('given a new application, when a deadline is created and completed, then both are stored', () => {
+    invoke(IPC.eventsCreate, {
+      newApplication: { ...application, company: 'Globex' },
+      type: 'deadline',
+      schedule: allDay
+    })
+    invoke(IPC.eventsComplete, 1)
+    expect(list()).toMatchObject([{ company: 'Globex', completedAt: expect.any(String) }])
+  })
+
+  it.each<[IpcChannel, unknown[]]>([
+    [IPC.eventsCreate, [null]],
+    [IPC.eventsCreate, [{ ...interview, applicationId: undefined }]],
+    [IPC.eventsCreate, [{ ...interview, newApplication: application }]],
+    [
+      IPC.eventsCreate,
+      [{ type: 'interview', schedule: timed, newApplication: { ...application, stage: 'x' } }]
+    ],
+    [IPC.eventsCreate, [{ ...interview, type: 'meeting' }]],
+    [IPC.eventsCreate, [{ ...interview, schedule: undefined }]],
+    [IPC.eventsCreate, [{ ...interview, schedule: { ...timed, isAllDay: 1 } }]],
+    [IPC.eventsCreate, [{ ...interview, schedule: { ...timed, timeZone: null } }]],
+    [IPC.eventsCreate, [{ ...interview, schedule: { ...allDay, endsAt: '2027-01-01' } }]],
+    [IPC.eventsCreate, [{ ...interview, interview: { round: '1' } }]],
+    [IPC.eventsUpdate, ['1', {}]],
+    [IPC.eventsUpdate, [1, { title: null }]],
+    [IPC.eventsUpdate, [1, { interview: { format: 'letter' } }]],
+    [IPC.eventsRecordResult, [1, {}]],
+    [IPC.eventsRecordResult, [1, { result: 'maybe' }]],
+    [IPC.eventsComplete, [null]],
+    [IPC.eventsCancel, [0]],
+    [IPC.eventsReopen, [1.5]],
+    [IPC.eventsRemove, [undefined]]
+  ])('should reject the request when %s receives %j', (channel, args) => {
+    invoke(IPC.eventsCreate, interview)
+    const before = list()
+
+    expect(invoke(channel, ...args)).toEqual({ ok: false, message: '資料格式不正確' })
+    expect(list()).toEqual(before)
+  })
+
+  it('should not apply unknown fields when an update contains them', () => {
+    invoke(IPC.eventsCreate, interview)
+    invoke(IPC.eventsUpdate, 1, {
+      type: 'deadline',
+      completedAt: 'x',
+      interview: { result: 'passed' }
+    })
+    expect(list()).toMatchObject([{ type: 'interview', completedAt: null, result: null }])
   })
 })

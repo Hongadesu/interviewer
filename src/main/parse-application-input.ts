@@ -7,7 +7,15 @@ import {
   type StagePlacement,
   type UpdateApplicationInput
 } from '@shared/applications'
-import { AppError } from './app-error'
+import {
+  parseId,
+  parseNullable,
+  parseOneOf,
+  parseOptional,
+  parseRecord,
+  parseString,
+  throwInvalid
+} from './parse-input'
 
 const TEXT_FIELDS = [
   'company',
@@ -19,11 +27,6 @@ const TEXT_FIELDS = [
   'description',
   'notes'
 ] as const
-
-export function parseId(value: unknown): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 1) throwInvalid()
-  return value as number
-}
 
 export function parseCreateInput(value: unknown): CreateApplicationInput {
   const input = parseRecord(value)
@@ -45,7 +48,7 @@ export function parseUpdateInput(value: unknown): UpdateApplicationInput {
     if (input[field] !== undefined) changes[field] = parseString(input[field])
   }
   if (input.workMode !== undefined) {
-    changes.workMode = input.workMode === null ? null : parseOneOf(input.workMode, WORK_MODES)
+    changes.workMode = parseNullable(input.workMode, (value) => parseOneOf(value, WORK_MODES))
   }
   return changes
 }
@@ -67,28 +70,7 @@ function parsePlacement(input: Record<string, unknown>): StagePlacement {
   return { stage }
 }
 
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) throwInvalid()
-  return value as Record<string, unknown>
-}
-
-function parseString(value: unknown): string {
-  return typeof value === 'string' ? value : throwInvalid()
-}
-
 function parseIndex(value: unknown): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0) throwInvalid()
   return value as number
-}
-
-function parseOneOf<const T extends string>(value: unknown, allowed: readonly T[]): T {
-  return allowed.find((candidate) => candidate === value) ?? throwInvalid()
-}
-
-function parseOptional<T>(value: unknown, parse: (value: unknown) => T): T | undefined {
-  return value === undefined ? undefined : parse(value)
-}
-
-function throwInvalid(): never {
-  throw new AppError('資料格式不正確')
 }

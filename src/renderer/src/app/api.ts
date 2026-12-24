@@ -8,6 +8,13 @@ import type {
   MoveApplicationResult,
   UpdateApplicationInput
 } from '@shared/applications'
+import type {
+  CreateEventInput,
+  EventDetail,
+  EventSummary,
+  RecordResultInput,
+  UpdateEventInput
+} from '@shared/events'
 import { applyMove } from '@/features/applications/apply-move'
 
 const ipcBaseQuery: BaseQueryFn<() => Promise<unknown>, unknown, SerializedError> = async (
@@ -23,10 +30,23 @@ const ipcBaseQuery: BaseQueryFn<() => Promise<unknown>, unknown, SerializedError
 
 const LIST_TAG = { type: 'Application', id: 'LIST' } as const
 
+/** Identifies an event together with the application whose detail contains it. */
+export interface EventKey {
+  id: number
+  applicationId: number
+}
+
+type Tag = 'Event' | { type: 'Application'; id: number | 'LIST' }
+
+// Events also affect the activity time in the list and the timeline in the detail.
+function eventTags(applicationId: number): Tag[] {
+  return ['Event', LIST_TAG, { type: 'Application', id: applicationId }]
+}
+
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: ipcBaseQuery,
-  tagTypes: ['Application'],
+  tagTypes: ['Application', 'Event'],
   endpoints: (build) => ({
     getApplications: build.query<ApplicationSummary[], void>({
       query: () => () => window.api.applications.list(),
@@ -56,7 +76,8 @@ export const api = createApi({
           // The caller shows the error.
         }
       },
-      invalidatesTags: [LIST_TAG]
+      // Events carry the company and title, and the detail cache is already up to date.
+      invalidatesTags: [LIST_TAG, 'Event']
     }),
     moveApplication: build.mutation<MoveApplicationResult, MoveApplicationInput>({
       query: (input) => () => window.api.applications.move(input),
@@ -83,7 +104,75 @@ export const api = createApi({
     deleteApplication: build.mutation<null, number>({
       query: (id) => () => window.api.applications.remove(id),
       // Refetching the deleted application itself would fail.
-      invalidatesTags: [LIST_TAG]
+      invalidatesTags: [LIST_TAG, 'Event']
+    }),
+    getEvents: build.query<EventSummary[], void>({
+      query: () => () => window.api.events.list(),
+      providesTags: ['Event']
+    }),
+    createEvent: build.mutation<EventDetail, CreateEventInput>({
+      query: (input) => () => window.api.events.create(input),
+      invalidatesTags: (event) => (event ? eventTags(event.applicationId) : [])
+    }),
+    updateEvent: build.mutation<EventDetail, EventKey & { changes: UpdateEventInput }>({
+      query:
+        ({ id, changes }) =>
+        () =>
+          window.api.events.update(id, changes),
+      onQueryStarted: async ({ id, applicationId, changes }, { dispatch, queryFulfilled }) => {
+        const { schedule } = changes
+        if (!schedule) return
+
+        const reschedule = (events: EventSummary[]): void => {
+          const event = events.find((item) => item.id === id)
+          if (event) event.schedule = schedule
+        }
+        const patches = [
+          dispatch(api.util.updateQueryData('getEvents', undefined, reschedule)),
+          dispatch(
+            api.util.updateQueryData('getApplication', applicationId, ({ events }) =>
+              reschedule(events)
+            )
+          )
+        ]
+        queryFulfilled.catch(() => patches.forEach((patch) => patch.undo()))
+      },
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    recordInterviewResult: build.mutation<EventDetail, EventKey & RecordResultInput>({
+      query:
+        ({ id, result, review }) =>
+        () =>
+          window.api.events.recordResult(id, { result, review }),
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    completeEvent: build.mutation<EventDetail, EventKey>({
+      query:
+        ({ id }) =>
+        () =>
+          window.api.events.complete(id),
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    cancelEvent: build.mutation<EventDetail, EventKey>({
+      query:
+        ({ id }) =>
+        () =>
+          window.api.events.cancel(id),
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    reopenEvent: build.mutation<EventDetail, EventKey>({
+      query:
+        ({ id }) =>
+        () =>
+          window.api.events.reopen(id),
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    deleteEvent: build.mutation<null, EventKey>({
+      query:
+        ({ id }) =>
+        () =>
+          window.api.events.remove(id),
+      invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
     })
   })
 })
@@ -95,5 +184,13 @@ export const {
   useUpdateApplicationMutation,
   useMoveApplicationMutation,
   useUndoMoveApplicationMutation,
-  useDeleteApplicationMutation
+  useDeleteApplicationMutation,
+  useGetEventsQuery,
+  useCreateEventMutation,
+  useUpdateEventMutation,
+  useRecordInterviewResultMutation,
+  useCompleteEventMutation,
+  useCancelEventMutation,
+  useReopenEventMutation,
+  useDeleteEventMutation
 } = api

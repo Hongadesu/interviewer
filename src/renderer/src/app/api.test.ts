@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApplicationDetail, ApplicationSummary, Stage } from '@shared/applications'
 import { api } from './api'
+import { createFakeApi } from '@/test/fake-api'
 import { createStore, type AppStore } from './store'
 
 describe('applications api', () => {
@@ -66,7 +67,8 @@ describe('applications api', () => {
         remove: vi.fn(async (id) => {
           stored = stored.filter((item) => item.id !== id)
         })
-      }
+      },
+      events: createFakeApi().events
     }
     store = createStore()
     await store.dispatch(api.endpoints.getApplications.initiate())

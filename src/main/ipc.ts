@@ -2,14 +2,21 @@ import { ipcMain } from 'electron'
 import { IPC, type IpcChannel, type IpcResult } from '@shared/ipc'
 import { AppError } from './app-error'
 import type { ApplicationsRepository } from './db/applications'
+import type { EventsRepository } from './db/events'
+import { parseCreateInput, parseMoveInput, parseUpdateInput } from './parse-application-input'
 import {
-  parseCreateInput,
-  parseId,
-  parseMoveInput,
-  parseUpdateInput
-} from './parse-application-input'
+  parseCreateEventInput,
+  parseRecordResultInput,
+  parseUpdateEventInput
+} from './parse-event-input'
+import { parseId } from './parse-input'
 
-export function registerIpc(applications: ApplicationsRepository): void {
+export interface Repositories {
+  applications: ApplicationsRepository
+  events: EventsRepository
+}
+
+export function registerIpc({ applications, events }: Repositories): void {
   handle(IPC.applicationsList, () => applications.list())
   handle(IPC.applicationsGet, (id) => {
     const application = applications.get(parseId(id))
@@ -25,6 +32,17 @@ export function registerIpc(applications: ApplicationsRepository): void {
     applications.undoMove(parseId(applicationId), parseId(stageChangeId))
   )
   handle(IPC.applicationsRemove, (id) => applications.remove(parseId(id)))
+
+  handle(IPC.eventsList, () => events.list())
+  handle(IPC.eventsCreate, (input) => events.create(parseCreateEventInput(input)))
+  handle(IPC.eventsUpdate, (id, input) => events.update(parseId(id), parseUpdateEventInput(input)))
+  handle(IPC.eventsRecordResult, (id, input) =>
+    events.recordResult(parseId(id), parseRecordResultInput(input))
+  )
+  handle(IPC.eventsComplete, (id) => events.complete(parseId(id)))
+  handle(IPC.eventsCancel, (id) => events.cancel(parseId(id)))
+  handle(IPC.eventsReopen, (id) => events.reopen(parseId(id)))
+  handle(IPC.eventsRemove, (id) => events.remove(parseId(id)))
 }
 
 function handle(channel: IpcChannel, handler: (...args: unknown[]) => unknown): void {

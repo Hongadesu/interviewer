@@ -6,6 +6,13 @@ import type {
   MoveApplicationResult,
   UpdateApplicationInput
 } from './applications'
+import type {
+  CreateEventInput,
+  EventDetail,
+  EventSummary,
+  RecordResultInput,
+  UpdateEventInput
+} from './events'
 
 export interface AppApi {
   applications: {
@@ -17,6 +24,16 @@ export interface AppApi {
     undoMove: (applicationId: number, stageChangeId: number) => Promise<void>
     remove: (id: number) => Promise<void>
   }
+  events: {
+    list: () => Promise<EventSummary[]>
+    create: (input: CreateEventInput) => Promise<EventDetail>
+    update: (id: number, input: UpdateEventInput) => Promise<EventDetail>
+    recordResult: (id: number, input: RecordResultInput) => Promise<EventDetail>
+    complete: (id: number) => Promise<EventDetail>
+    cancel: (id: number) => Promise<EventDetail>
+    reopen: (id: number) => Promise<EventDetail>
+    remove: (id: number) => Promise<void>
+  }
 }
 
 export const IPC = {
@@ -26,7 +43,15 @@ export const IPC = {
   applicationsUpdate: 'applications:update',
   applicationsMove: 'applications:move',
   applicationsUndoMove: 'applications:undo-move',
-  applicationsRemove: 'applications:remove'
+  applicationsRemove: 'applications:remove',
+  eventsList: 'events:list',
+  eventsCreate: 'events:create',
+  eventsUpdate: 'events:update',
+  eventsRecordResult: 'events:record-result',
+  eventsComplete: 'events:complete',
+  eventsCancel: 'events:cancel',
+  eventsReopen: 'events:reopen',
+  eventsRemove: 'events:remove'
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]
