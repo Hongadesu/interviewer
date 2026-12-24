@@ -1,5 +1,5 @@
 import type { CreateApplicationInput } from './applications'
-import { toLocalDate } from './local-date'
+import { parseLocalDate, toLocalDate } from './local-date'
 
 export const EVENT_TYPES = ['interview', 'assessment', 'deadline', 'follow_up'] as const
 export type EventType = (typeof EVENT_TYPES)[number]
@@ -106,8 +106,8 @@ export function getEventStatus(
 
 /** All-day events start at local midnight. */
 export function getStartTime(schedule: EventSchedule): number {
-  // Without an offset, the date-time form is parsed as local time.
-  return new Date(schedule.isAllDay ? `${schedule.startsAt}T00:00:00` : schedule.startsAt).getTime()
+  const { isAllDay, startsAt } = schedule
+  return (isAllDay ? parseLocalDate(startsAt) : new Date(startsAt)).getTime()
 }
 
 export function findNextEvent<
