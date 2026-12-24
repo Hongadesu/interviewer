@@ -52,7 +52,7 @@ export const ClosedStage: Story = {
 export const CompanySuggestions: Story = {
   play: async () => {
     const company = await screen.findByRole('combobox', { name: /^公司/ })
-    await userEvent.type(company, '晨')
+    await userEvent.type(company, 'XX')
     await expect(await screen.findAllByRole('option')).toHaveLength(2)
   }
 }
@@ -60,7 +60,7 @@ export const CompanySuggestions: Story = {
 export const SelectSuggestionWithKeyboard: Story = {
   play: async ({ args }) => {
     const company = await screen.findByRole('combobox', { name: /^公司/ })
-    await userEvent.type(company, 'XX')
+    await userEvent.type(company, 'XX設')
     await screen.findByRole('option', { name: 'XX設計' })
     await userEvent.keyboard('{ArrowDown}{Enter}')
     await expect(company).toHaveValue('XX設計')
