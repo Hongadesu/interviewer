@@ -3,6 +3,8 @@ import { app, BrowserWindow, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDatabase } from './db'
+import { createApplicationsRepository } from './db/applications'
+import { registerIpc } from './ipc'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -42,6 +44,7 @@ app.whenReady().then(() => {
 
   const db = openDatabase(join(app.getPath('userData'), 'app.db'))
   app.on('will-quit', () => db.close())
+  registerIpc(createApplicationsRepository(db))
 
   createWindow()
 

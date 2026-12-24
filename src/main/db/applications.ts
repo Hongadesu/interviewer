@@ -13,6 +13,7 @@ import {
 } from '@shared/applications'
 import { toLocalDate } from '@shared/local-date'
 
+import { AppError } from '../app-error'
 import type { Db } from '.'
 
 const SUMMARY_COLUMNS = `
@@ -182,7 +183,7 @@ export function createApplicationsRepository(
     const previous = requirePlacement(id)
 
     if (previous.stage === stage) {
-      if (previous.outcome !== outcome) throw new Error('無法在同一階段內變更結果')
+      if (previous.outcome !== outcome) throw new AppError('無法在同一階段內變更結果')
       positionWithinStage(id, stage, index)
       return null
     }
@@ -221,7 +222,7 @@ export function createApplicationsRepository(
     },
     undoMove: (applicationId, stageChangeId) => {
       const snapshot = undoSnapshots.get(applicationId)
-      if (snapshot?.stageChangeId !== stageChangeId) throw new Error('這次移動已無法復原')
+      if (snapshot?.stageChangeId !== stageChangeId) throw new AppError('這次移動已無法復原')
       undoMove(applicationId, snapshot)
       undoSnapshots.delete(applicationId)
     },
@@ -233,18 +234,18 @@ export function createApplicationsRepository(
 }
 
 function throwNotFound(): never {
-  throw new Error('找不到這筆應徵')
+  throw new AppError('找不到這筆應徵')
 }
 
 function requireText(value: string, label: string): string {
   const trimmed = value.trim()
-  if (!trimmed) throw new Error(`${label}不可為空`)
+  if (!trimmed) throw new AppError(`${label}不可為空`)
   return trimmed
 }
 
 function normalizeUrl(value: string): string {
   const trimmed = value.trim()
-  if (trimmed && !isHttpUrl(trimmed)) throw new Error('連結必須以 http 或 https 開頭')
+  if (trimmed && !isHttpUrl(trimmed)) throw new AppError('連結必須以 http 或 https 開頭')
   return trimmed
 }
 
@@ -252,10 +253,10 @@ function contactDateToTimestamp(date: string, current: Date): string {
   // Noon keeps the calendar date stable across small time zone changes.
   const timestamp = new Date(`${date}T12:00:00`)
   if (Number.isNaN(timestamp.getTime()) || toLocalDate(timestamp) !== date) {
-    throw new Error('最後聯絡日期格式不正確')
+    throw new AppError('最後聯絡日期格式不正確')
   }
 
   const today = toLocalDate(current)
-  if (date > today) throw new Error('最後聯絡日期不可晚於今天')
+  if (date > today) throw new AppError('最後聯絡日期不可晚於今天')
   return (date === today ? current : timestamp).toISOString()
 }
