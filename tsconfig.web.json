@@ -3,6 +3,7 @@
   "include": ["src/renderer/src/**/*", "src/shared/**/*", ".storybook/preview.tsx"],
   "compilerOptions": {
     "composite": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.web.tsbuildinfo",
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./src/renderer/src/*"],
