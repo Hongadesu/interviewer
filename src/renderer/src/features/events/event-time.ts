@@ -1,0 +1,48 @@
+import { getStartTime, type EventSchedule } from '@shared/events'
+import { toLocalDate } from '@shared/local-date'
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+
+export function formatTime(date: Date): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** For example `2026年12月24日（週四）`. */
+export function formatDate(date: Date): string {
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（週${WEEKDAYS[date.getDay()]}）`
+}
+
+/** For example `2026年12月24日（週四）14:00–15:00`. */
+export function formatSchedule(schedule: EventSchedule): string {
+  const start = new Date(getStartTime(schedule))
+  const date = formatDate(start)
+  if (schedule.isAllDay) return `${date}全天`
+  if (schedule.endsAt === null) return `${date}${formatTime(start)}`
+
+  const end = new Date(schedule.endsAt)
+  const days = countDays(start, end)
+  let endPrefix = ''
+  if (days === 1) endPrefix = '隔天 '
+  else if (days > 1) endPrefix = formatDate(end)
+  return `${date}${formatTime(start)}–${endPrefix}${formatTime(end)}`
+}
+
+/** Counts calendar days, regardless of the time of day. */
+export function countDays(from: Date, to: Date): number {
+  const toDay = (date: Date): number =>
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+  return toDay(to) - toDay(from)
+}
+
+/** A short form relative to today, for example `明天 14:00` or `1/5（週二）`. */
+export function formatRelativeStart(schedule: EventSchedule, now: Date): string {
+  const start = new Date(getStartTime(schedule))
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const startDate = toLocalDate(start)
+
+  let day = `${start.getMonth() + 1}/${start.getDate()}（週${WEEKDAYS[start.getDay()]}）`
+  if (startDate === toLocalDate(now)) day = '今天'
+  else if (startDate === toLocalDate(tomorrow)) day = '明天'
+  return schedule.isAllDay ? day : `${day} ${formatTime(start)}`
+}

@@ -14,6 +14,7 @@ export interface DeleteApplicationDialogProps {
   open: boolean
   company: string
   title: string
+  eventCount?: number
   isDeleting?: boolean
   deleteError?: string
   onConfirm: () => void
@@ -24,6 +25,7 @@ export function DeleteApplicationDialog({
   open,
   company,
   title,
+  eventCount = 0,
   isDeleting = false,
   deleteError,
   onConfirm,
@@ -35,7 +37,8 @@ export function DeleteApplicationDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>刪除這筆應徵？</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            「{company}・{title}」的職缺資訊、筆記與時間軸都會刪除，無法復原。
+            「{company}・{title}」的職缺資訊、筆記與時間軸
+            {eventCount > 0 && `，以及 ${eventCount} 個行程`}都會刪除，無法復原。
           </AlertDialogDescription>
         </AlertDialogHeader>
         {deleteError && <FieldError>{deleteError}</FieldError>}

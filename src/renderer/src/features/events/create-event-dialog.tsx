@@ -1,0 +1,38 @@
+import type { CreateEventInput } from '@shared/events'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { EventForm, type EventFormProps } from './event-form'
+import { createFormValues, toCreateInput, type EventFormDefaults } from './event-form-values'
+
+export interface CreateEventDialogProps extends Pick<
+  EventFormProps,
+  'applications' | 'events' | 'isSaving' | 'saveError' | 'onDirtyChange'
+> {
+  open: boolean
+  defaults: EventFormDefaults
+  onSubmit: (input: CreateEventInput) => void
+  onClose: () => void
+}
+
+export function CreateEventDialog({
+  open,
+  defaults,
+  onSubmit,
+  onClose,
+  ...formProps
+}: CreateEventDialogProps): React.JSX.Element {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && !formProps.isSaving && onClose()}>
+      <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>新增行程</DialogTitle>
+        </DialogHeader>
+        <EventForm
+          {...formProps}
+          initialValues={createFormValues(defaults)}
+          onSubmit={(values) => onSubmit(toCreateInput(values))}
+          onCancel={onClose}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}

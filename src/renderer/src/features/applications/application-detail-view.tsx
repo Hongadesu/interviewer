@@ -1,23 +1,34 @@
-import { ExternalLinkIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { CalendarPlusIcon, ExternalLinkIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import type { ApplicationDetail } from '@shared/applications'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { ApplicationTimeline } from './application-timeline'
 import { ExpandableText } from './expandable-text'
 import { OUTCOME_LABELS, STAGE_LABELS, WORK_MODE_LABELS } from './labels'
 import { StageDot } from './stage-dot'
-import { StageTimeline } from './stage-timeline'
 
 export interface ApplicationDetailViewProps {
   application: ApplicationDetail
+  now: Date
+  /** The opened event, shown above everything else. */
+  eventSection?: React.ReactNode
+  openedEventId?: number
   onEdit: () => void
   onDelete: () => void
+  onAddEvent?: () => void
+  onOpenEvent?: (id: number) => void
 }
 
 export function ApplicationDetailView({
   application,
+  now,
+  eventSection,
+  openedEventId,
   onEdit,
-  onDelete
+  onDelete,
+  onAddEvent,
+  onOpenEvent
 }: ApplicationDetailViewProps): React.JSX.Element {
   const { company, title, stage, outcome, url, workMode, description, notes } = application
   const facts = [
@@ -39,6 +50,12 @@ export function ApplicationDetailView({
           {outcome && <Badge variant="secondary">{OUTCOME_LABELS[outcome]}</Badge>}
         </div>
         <div className="mt-3 flex gap-2">
+          {onAddEvent && (
+            <Button variant="outline" size="sm" onClick={onAddEvent}>
+              <CalendarPlusIcon />
+              新增行程
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={onEdit}>
             <PencilIcon />
             編輯
@@ -50,6 +67,7 @@ export function ApplicationDetailView({
         </div>
       </SheetHeader>
       <div className="flex flex-col gap-6 px-4 pb-6">
+        {eventSection}
         {!hasInformation && <p className="text-sm text-muted-foreground">尚未補充職缺資訊</p>}
         {url && (
           <a
@@ -83,7 +101,13 @@ export function ApplicationDetailView({
           </DetailSection>
         )}
         <DetailSection title="時間軸">
-          <StageTimeline stageChanges={application.stageChanges} />
+          <ApplicationTimeline
+            stageChanges={application.stageChanges}
+            events={application.events}
+            now={now}
+            openedEventId={openedEventId}
+            onOpenEvent={onOpenEvent}
+          />
         </DetailSection>
       </div>
     </>

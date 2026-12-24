@@ -1,4 +1,4 @@
-import type { EventSchedule, EventSummary } from '@shared/events'
+import type { EventDetail, EventSchedule, EventSummary } from '@shared/events'
 
 /** A Thursday. */
 export const STORY_NOW = new Date(2026, 11, 24, 10)
@@ -46,6 +46,78 @@ export function buildEvent(overrides: Partial<EventSummary> = {}): EventSummary 
 }
 
 const TIMESTAMP = toIso([12, 22, 18])
+
+export function buildEventDetail(overrides: Partial<EventDetail> = {}): EventDetail {
+  const summary = buildEvent(overrides)
+  return {
+    ...summary,
+    interview:
+      summary.round === null
+        ? null
+        : {
+            round: summary.round,
+            format: null,
+            location: '',
+            interviewers: '',
+            preparationNotes: '',
+            review: ''
+          },
+    ...overrides
+  }
+}
+
+/** Every event of one application, with the second interview still to come. */
+export const APPLICATION_EVENTS: EventDetail[] = [
+  buildEventDetail({
+    id: 11,
+    title: '人資面',
+    schedule: between([12, 15, 10], [12, 15, 10, 30]),
+    completedAt: toIso([12, 15, 11]),
+    result: 'passed',
+    interview: {
+      round: 1,
+      format: 'phone',
+      location: '',
+      interviewers: '人資 小安',
+      preparationNotes: '確認薪資範圍與遠端天數。',
+      review: '聊了離職原因和期望薪資，對方說兩週內安排技術面。'
+    }
+  }),
+  buildEventDetail({
+    id: 12,
+    type: 'assessment',
+    title: '線上測驗',
+    schedule: between([12, 18, 20], [12, 18, 21, 30]),
+    completedAt: toIso([12, 18, 21, 40])
+  }),
+  buildEventDetail({
+    id: 13,
+    title: '主管面',
+    round: 2,
+    schedule: between([12, 25, 14], [12, 25, 15]),
+    interview: {
+      round: 2,
+      format: 'video',
+      location: 'https://meet.example.com/abc',
+      interviewers: '前端主管 小林、資深工程師 小陳',
+      preparationNotes: '準備設計系統的案例，並複習效能調校。',
+      review: ''
+    }
+  }),
+  buildEventDetail({
+    id: 14,
+    type: 'follow_up',
+    title: '寄感謝信',
+    schedule: allDay('2026-12-26')
+  }),
+  buildEventDetail({
+    id: 15,
+    type: 'deadline',
+    title: '補交作品集',
+    schedule: allDay('2026-12-17'),
+    cancelledAt: toIso([12, 16, 9])
+  })
+]
 
 export const CALENDAR_EVENTS: EventSummary[] = [
   buildEvent({

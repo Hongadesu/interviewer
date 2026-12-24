@@ -134,6 +134,8 @@ export const OpenWithKeyboard: Story = {
 
 export const CreateFromEmptyDay: Story = {
   play: async ({ args, canvasElement }) => {
+    // Events stay hidden until the calendar has measured its rows, which clicks depend on.
+    await within(canvasElement).findByRole('button', { name: /^面試 14:00.*XX科技/ })
     await clickAt(await getDay(canvasElement, '2026-12-16'))
     await waitFor(() =>
       expect(args.onCreateAt).toHaveBeenCalledWith({

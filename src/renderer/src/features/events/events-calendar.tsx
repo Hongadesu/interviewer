@@ -22,6 +22,7 @@ import { toLocalDate } from '@shared/local-date'
 import { cn } from '@/lib/utils'
 import { CalendarEvent, type CalendarEventProps } from './calendar-event'
 import type { CalendarView } from './calendar-period'
+import { formatTime } from './event-time'
 
 const VIEW_NAMES: Record<CalendarView, string> = { month: 'dayGridMonth', week: 'timeGridWeek' }
 const PLUGINS = [dayGridPlugin, timeGridPlugin, interactionPlugin]
@@ -270,11 +271,6 @@ function getTimes({
   if (allDay || !start) return {}
   const hasEnd = (extendedProps as ItemProps).event.schedule.endsAt !== null
   return { startText: formatTime(start), endText: hasEnd && end ? formatTime(end) : undefined }
-}
-
-function formatTime(date: Date): string {
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function getTimeZone(): string {

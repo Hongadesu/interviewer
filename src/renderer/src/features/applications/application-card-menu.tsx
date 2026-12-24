@@ -1,4 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, Trash2Icon } from 'lucide-react'
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CalendarPlusIcon,
+  EllipsisIcon,
+  Trash2Icon
+} from 'lucide-react'
 import { STAGES, type Stage } from '@shared/applications'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,6 +24,7 @@ export interface ApplicationCardMenuProps {
   stage: Stage
   onMoveToStage: (stage: Stage) => void
   onDelete: () => void
+  onAddEvent?: () => void
   /** Omit to disable moving up, for example at the top or while filtering. */
   onMoveUp?: () => void
   /** Omit to disable moving down, for example at the bottom or while filtering. */
@@ -29,6 +36,7 @@ export function ApplicationCardMenu({
   stage,
   onMoveToStage,
   onDelete,
+  onAddEvent,
   onMoveUp,
   onMoveDown
 }: ApplicationCardMenuProps): React.JSX.Element {
@@ -40,6 +48,15 @@ export function ApplicationCardMenu({
         <EllipsisIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
+        {onAddEvent && (
+          <>
+            <DropdownMenuItem onClick={onAddEvent}>
+              <CalendarPlusIcon />
+              新增行程
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuGroup>
           <DropdownMenuLabel>移到</DropdownMenuLabel>
           {STAGES.filter((target) => target !== stage).map((target) => (

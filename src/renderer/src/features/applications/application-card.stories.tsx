@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { ApplicationCard } from './application-card'
 import { ApplicationCardMenu } from './application-card-menu'
+import { allDay, between, buildEvent } from '@/features/events/story-fixtures'
 import { buildApplication, STORY_NOW } from './story-fixtures'
 
 const meta = {
@@ -19,6 +20,7 @@ const meta = {
         onMoveUp={fn()}
         onMoveDown={fn()}
         onDelete={fn()}
+        onAddEvent={fn()}
       />
     )
   },
@@ -55,6 +57,29 @@ export const LongText: Story = {
     application: buildApplication({
       company: '台灣國際數位金融科技整合服務股份有限公司台北分公司',
       title: 'Senior Staff Frontend Engineer, Developer Experience and Design Systems Platform'
+    })
+  }
+}
+
+export const NextInterview: Story = {
+  args: {
+    nextEvent: buildEvent({
+      round: 2,
+      title: '主管面',
+      schedule: between([12, 25, 14], [12, 25, 15])
+    })
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('明天 14:00')).toBeVisible()
+  }
+}
+
+export const NextDeadlineWithLongName: Story = {
+  args: {
+    nextEvent: buildEvent({
+      type: 'deadline',
+      title: '繳交第二階段的系統設計作業與簡報',
+      schedule: allDay('2026-12-30')
     })
   }
 }

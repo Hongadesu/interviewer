@@ -7,6 +7,7 @@ import {
 } from '@/app/api'
 import { getErrorMessage } from '@/lib/error-message'
 import { useLastValue } from '@/lib/use-last-value'
+import { useNow } from '@/lib/use-now'
 import { ApplicationDetailForm } from './application-detail-form'
 import { ApplicationDetailSheet } from './application-detail-sheet'
 import { ApplicationDetailError, ApplicationDetailLoading } from './application-detail-status'
@@ -87,6 +88,7 @@ function PanelContent({
   ...editorProps
 }: PanelContentProps): React.JSX.Element {
   const { data: application, error, refetch } = useGetApplicationQuery(id)
+  const now = useNow()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   if (!application) {
@@ -102,6 +104,7 @@ function PanelContent({
     <>
       <ApplicationDetailView
         application={application}
+        now={now}
         onEdit={onEdit}
         onDelete={() => setIsDeleteOpen(true)}
       />

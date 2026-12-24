@@ -19,6 +19,13 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
+export const WithEvents: Story = {
+  args: { eventCount: 3 },
+  play: async () => {
+    await expect(await screen.findByRole('alertdialog')).toHaveTextContent('以及 3 個行程')
+  }
+}
+
 export const Confirm: Story = {
   play: async ({ args }) => {
     await userEvent.click(await screen.findByRole('button', { name: '刪除' }))

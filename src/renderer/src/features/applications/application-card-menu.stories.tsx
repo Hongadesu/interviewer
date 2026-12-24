@@ -17,7 +17,8 @@ const meta = {
     onMoveToStage: fn(),
     onMoveUp: fn(),
     onMoveDown: fn(),
-    onDelete: fn()
+    onDelete: fn(),
+    onAddEvent: fn()
   },
   decorators: [
     (Story) => (
@@ -61,6 +62,15 @@ export const MoveWithKeyboard: Story = {
     await userEvent.keyboard('{Enter}')
 
     await expect(args.onMoveToStage).toHaveBeenCalledExactlyOnceWith('interviewing')
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+  }
+}
+
+export const AddEvent: Story = {
+  play: async ({ args, canvasElement }) => {
+    await openMenu(canvasElement)
+    await userEvent.click(screen.getByRole('menuitem', { name: '新增行程' }))
+    await expect(args.onAddEvent).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   }
 }

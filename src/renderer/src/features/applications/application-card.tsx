@@ -1,5 +1,9 @@
 import type { ApplicationSummary } from '@shared/applications'
+import type { EventSummary } from '@shared/events'
 import { Badge } from '@/components/ui/badge'
+import { formatRelativeStart } from '@/features/events/event-time'
+import { EventTypeIcon } from '@/features/events/event-type-icon'
+import { EVENT_TYPE_LABELS } from '@/features/events/labels'
 import { cn } from '@/lib/utils'
 import { daysSince } from './days-since'
 import { OUTCOME_LABELS } from './labels'
@@ -7,6 +11,7 @@ import { OUTCOME_LABELS } from './labels'
 export interface ApplicationCardProps {
   application: ApplicationSummary
   now: Date
+  nextEvent?: EventSummary
   menu: React.ReactNode
   onOpen: () => void
   isDragging?: boolean
@@ -17,6 +22,7 @@ export interface ApplicationCardProps {
 export function ApplicationCard({
   application,
   now,
+  nextEvent,
   menu,
   onOpen,
   isDragging = false,
@@ -58,11 +64,27 @@ export function ApplicationCard({
         </button>
         <div className="relative z-10 -mt-1 -mr-1">{menu}</div>
       </div>
+      {nextEvent && <NextEvent event={nextEvent} now={now} />}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {outcome && <Badge variant="secondary">{OUTCOME_LABELS[outcome]}</Badge>}
         <span>{describeDays(daysSince(stageEnteredAt, now), outcome !== null)}</span>
       </div>
     </article>
+  )
+}
+
+function NextEvent({ event, now }: { event: EventSummary; now: Date }): React.JSX.Element {
+  const { type, title, round, schedule } = event
+  const name = type === 'interview' ? `第 ${round} 輪` : title || EVENT_TYPE_LABELS[type]
+
+  return (
+    <p className="mt-3 flex items-center gap-1.5 text-xs">
+      <EventTypeIcon type={type} />
+      <span className="sr-only">下一個行程：{EVENT_TYPE_LABELS[type]} </span>
+      <span className="min-w-0 truncate">{name}</span>
+      <span aria-hidden>·</span>
+      <span className="shrink-0">{formatRelativeStart(schedule, now)}</span>
+    </p>
   )
 }
 
