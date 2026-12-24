@@ -49,7 +49,7 @@ const meta = {
   argTypes: { children: { control: false } },
   decorators: [
     (Story) => (
-      <div className="h-120">
+      <div className="flex h-120 w-64">
         <Story />
       </div>
     )
@@ -60,6 +60,16 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const WithCards: Story = {}
+
+export const Narrow: Story = {
+  decorators: [
+    (Story) => (
+      <div className="flex w-40">
+        <Story />
+      </div>
+    )
+  ]
+}
 
 export const Empty: Story = { args: { stage: 'offer', count: 0, children: undefined } }
 

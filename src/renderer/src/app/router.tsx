@@ -1,12 +1,18 @@
-import { createHashRouter } from 'react-router'
+import { createHashRouter, type RouteObject } from 'react-router'
 import { RootLayout } from '@/components/root-layout'
 import { AboutPage } from '@/pages/about'
+import { BoardPage } from '@/pages/board'
 
-// Production loads over file://, where browser history routing does not work.
-export const router = createHashRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     Component: RootLayout,
-    children: [{ index: true, Component: AboutPage }]
+    children: [
+      { index: true, Component: BoardPage },
+      { path: 'about', Component: AboutPage }
+    ]
   }
-])
+]
+
+// Production loads over file://, where browser history routing does not work.
+export const router = createHashRouter(routes)

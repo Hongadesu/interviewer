@@ -31,13 +31,13 @@ export function BoardColumn({
   const headingId = useId()
   const label = STAGE_LABELS[stage]
   const className = cn(
-    'flex h-full shrink-0 flex-col rounded-xl bg-muted/60 transition-[background-color,box-shadow]',
+    'flex h-full flex-col rounded-xl bg-muted/60 transition-[background-color,box-shadow]',
     isDropTarget && 'bg-accent ring-2 ring-ring'
   )
 
   if (isCollapsed) {
     return (
-      <section ref={ref} aria-label={label} className={cn(className, 'w-11')}>
+      <section ref={ref} aria-label={label} className={cn(className, 'w-11 shrink-0')}>
         <button
           type="button"
           aria-expanded={false}
@@ -55,7 +55,11 @@ export function BoardColumn({
   }
 
   return (
-    <section ref={ref} aria-labelledby={headingId} className={cn(className, 'w-64')}>
+    <section
+      ref={ref}
+      aria-labelledby={headingId}
+      className={cn(className, 'min-w-40 flex-1 basis-0')}
+    >
       <header className="flex h-11 items-center gap-2 px-3">
         <StageDot stage={stage} />
         <h2 id={headingId} className="text-sm font-medium">

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Input } from '@/components/ui/input'
 
@@ -16,8 +17,20 @@ export function CompanyInput({
   onValueChange,
   ...inputProps
 }: CompanyInputProps): React.JSX.Element {
+  const [isOpen, setIsOpen] = useState(false)
+  const query = value.trim().toLowerCase()
+  const matches = suggestions.filter((company) => company.toLowerCase().includes(query))
+
   return (
-    <Autocomplete.Root items={suggestions} value={value} onValueChange={onValueChange}>
+    <Autocomplete.Root
+      items={matches}
+      filter={null}
+      value={value}
+      onValueChange={onValueChange}
+      // An open popup hides the other fields from assistive technology, even when it is empty.
+      open={isOpen && matches.length > 0}
+      onOpenChange={setIsOpen}
+    >
       <Autocomplete.Input {...inputProps} render={<Input />} />
       <Autocomplete.Portal>
         <Autocomplete.Positioner sideOffset={4} className="isolate z-50">

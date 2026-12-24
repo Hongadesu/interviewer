@@ -34,6 +34,7 @@
     "better-sqlite3": "^13.2.0"
   },
   "devDependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
     "@base-ui/react": "^1.10.0",
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
     "@electron-toolkit/eslint-config-ts": "^4.0.0",

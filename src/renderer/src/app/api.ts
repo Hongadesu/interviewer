@@ -48,7 +48,15 @@ export const api = createApi({
         ({ id, changes }) =>
         () =>
           window.api.applications.update(id, changes),
-      invalidatesTags: (_result, _error, { id }) => [LIST_TAG, { type: 'Application', id }]
+      onQueryStarted: async ({ id }, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(api.util.updateQueryData('getApplication', id, () => data))
+        } catch {
+          // The caller shows the error.
+        }
+      },
+      invalidatesTags: [LIST_TAG]
     }),
     moveApplication: build.mutation<MoveApplicationResult, MoveApplicationInput>({
       query: (input) => () => window.api.applications.move(input),

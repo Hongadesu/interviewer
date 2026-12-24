@@ -1,23 +1,49 @@
-import { useEffect } from 'react'
-import { MoonIcon, SunIcon } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { useEffect, useState } from 'react'
+import { MoonIcon, PlusIcon, SunIcon } from 'lucide-react'
+import { NavLink, Outlet, useMatch } from 'react-router'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import { selectTheme, themeToggled } from '@/app/theme-slice'
 import { Button } from '@/components/ui/button'
+import { Toaster } from '@/components/ui/sonner'
+import { ApplicationDetailPanel } from '@/features/applications/application-detail-panel'
+import { CreateApplication } from '@/features/applications/create-application'
 import { cn } from '@/lib/utils'
 
-const links = [{ to: '/', label: '關於' }]
+export interface LayoutContext {
+  onCreate: () => void
+}
+
+const links = [
+  { to: '/', label: '看板' },
+  { to: '/about', label: '關於' }
+]
 
 export function RootLayout(): React.JSX.Element {
   const theme = useAppSelector(selectTheme)
   const dispatch = useAppDispatch()
+  const isBoard = useMatch('/') !== null
+  const [isCreating, setIsCreating] = useState(false)
+  const context: LayoutContext = { onCreate: () => setIsCreating(true) }
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      const isShortcut = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+      if (!isShortcut || event.key.toLowerCase() !== 'n') return
+      event.preventDefault()
+      // Stacking on another dialog could hide unsaved input.
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) setIsCreating(true)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-screen flex-col">
       <header className="flex items-center gap-4 border-b px-6 py-3">
         <nav className="flex flex-1 gap-4 text-sm">
           {links.map(({ to, label }) => (
@@ -32,6 +58,12 @@ export function RootLayout(): React.JSX.Element {
             </NavLink>
           ))}
         </nav>
+        {!isBoard && (
+          <Button variant="outline" size="sm" onClick={context.onCreate}>
+            <PlusIcon />
+            新增應徵
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -41,9 +73,12 @@ export function RootLayout(): React.JSX.Element {
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </Button>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-        <Outlet />
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <Outlet context={context} />
       </main>
+      <ApplicationDetailPanel />
+      <CreateApplication open={isCreating} onClose={() => setIsCreating(false)} />
+      <Toaster theme={theme} position="bottom-center" />
     </div>
   )
 }

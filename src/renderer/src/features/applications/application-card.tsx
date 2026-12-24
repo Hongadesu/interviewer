@@ -28,6 +28,7 @@ export function ApplicationCard({
   return (
     <article
       ref={ref}
+      data-application-id={application.id}
       className={cn(
         'relative rounded-lg border bg-card p-3 text-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-ring/60 hover:shadow-sm',
         isDragging && 'border-dashed border-ring bg-transparent shadow-none'
@@ -37,7 +38,8 @@ export function ApplicationCard({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-x-0 h-0.5 rounded-full bg-primary',
+            // Stays above the drag preview, which would otherwise cover it.
+            'pointer-events-none absolute inset-x-0 z-60 h-0.5 rounded-full bg-primary',
             dropEdge === 'top' ? '-top-[6px]' : '-bottom-[6px]'
           )}
         />
