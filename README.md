@@ -1,6 +1,8 @@
 # interviewer
 
-Electron + React 19 + TypeScript + React Router + Redux Toolkit + Tailwind CSS v4 + shadcn (Base UI) + SQLite，以 electron-vite 建置。
+追蹤求職進度的桌面 app：把職缺收集到看板，記錄每筆應徵走到哪一步。資料只存在本機。
+
+技術：Electron + React 19 + TypeScript + React Router + Redux Toolkit + Tailwind CSS v4 + shadcn (Base UI) + SQLite，以 electron-vite 建置。
 
 ## 開始
 
@@ -11,6 +13,21 @@ nvm use 24.14.1
 npm install
 npm run dev
 ```
+
+## 功能
+
+- **看板**
+  - 收藏、已投遞、面試中、Offer、已結束五個階段
+  - 以拖曳或卡片選單換欄與排序，移動後可短暫復原
+  - 依公司或職稱搜尋
+- **應徵**
+  - 任何頁面都能以 `Ctrl/Cmd + N` 新增，只需公司和職稱
+  - 詳情包含職缺描述、筆記與階段時間軸
+
+## 資料位置
+
+SQLite 資料庫位於 Electron 的 `userData` 目錄，Windows 為 `%APPDATA%\interviewer\app.db`。
+開發模式與打包後的 app 共用同一份資料；備份時請先關閉 app。
 
 ## 指令
 
@@ -30,8 +47,8 @@ npm run dev
 
 ```
 src/
-  shared/ipc.ts     IPC 契約，三端共用型別
-  main/             主程序；db/ 內為 SQLite 連線、migration、repository
+  shared/           IPC 契約與三端共用型別
+  main/             主程序；驗證 IPC 輸入，db/ 內為 SQLite 連線、migration、repository
   preload/          以 contextBridge 暴露 window.api
   renderer/src/
     app/            store、RTK Query api、router

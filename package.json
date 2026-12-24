@@ -2,7 +2,7 @@
   "name": "interviewer",
   "version": "0.1.0",
   "private": true,
-  "description": "Electron + React + TypeScript desktop app",
+  "description": "Desktop app for tracking job applications",
   "main": "./out/main/index.js",
   "author": "interviewer",
   "engines": {
