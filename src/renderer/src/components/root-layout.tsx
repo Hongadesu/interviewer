@@ -6,10 +6,7 @@ import { selectTheme, themeToggled } from '@/app/theme-slice'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const links = [
-  { to: '/', label: '筆記' },
-  { to: '/about', label: '關於' }
-]
+const links = [{ to: '/', label: '關於' }]
 
 export function RootLayout(): React.JSX.Element {
   const theme = useAppSelector(selectTheme)

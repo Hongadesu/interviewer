@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { createApplicationsRepository } from './applications'
 import { migrate } from './migrations'
 
-it('given a database with only notes, when it is migrated, then existing notes are kept and applications can be stored', () => {
+it('given a database from the first release, when it is migrated, then the notes table is dropped and applications can be stored', () => {
   const db = new Database(':memory:')
   db.exec(`
     CREATE TABLE notes (
@@ -18,9 +18,21 @@ it('given a database with only notes, when it is migrated, then existing notes a
 
   migrate(db)
 
-  expect(db.prepare('SELECT title FROM notes').pluck().all()).toEqual(['Existing note'])
+  expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'notes'").get()).toBeUndefined()
   const applications = createApplicationsRepository(db)
   applications.create({ company: 'Acme', title: 'Engineer', stage: 'saved' })
+  expect(applications.list()).toHaveLength(1)
+  db.close()
+})
+
+it('should keep existing applications when migrations run again', () => {
+  const db = new Database(':memory:')
+  migrate(db)
+  const applications = createApplicationsRepository(db)
+  applications.create({ company: 'Acme', title: 'Engineer', stage: 'saved' })
+
+  migrate(db)
+
   expect(applications.list()).toHaveLength(1)
   db.close()
 })

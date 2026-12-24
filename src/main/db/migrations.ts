@@ -45,7 +45,8 @@ const migrations: string[] = [
     CHECK ((to_stage = 'closed') = (outcome IS NOT NULL))
   ) STRICT;
 
-  CREATE INDEX stage_changes_application ON stage_changes (application_id, id);`
+  CREATE INDEX stage_changes_application ON stage_changes (application_id, id);`,
+  'DROP TABLE notes'
 ]
 
 export function migrate(db: Database): void {
