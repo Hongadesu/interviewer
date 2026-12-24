@@ -16,3 +16,10 @@
 - Before building any frontend page, first create the presentational components it needs and document each one in Storybook.
 - Stop there and wait for the user to review and confirm the components. Do not assemble the page in the same task.
 - Compose the confirmed components into the page only in a follow-up task.
+
+## Test Cases
+
+- Write all test case content in English, including suite names and test descriptions.
+- Phrase test descriptions using one of these two patterns:
+  - `given ..., when ..., then ...`
+  - `should (should not) ... when ...`
