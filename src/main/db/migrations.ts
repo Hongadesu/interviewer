@@ -46,7 +46,41 @@ const migrations: string[] = [
   ) STRICT;
 
   CREATE INDEX stage_changes_application ON stage_changes (application_id, id);`,
-  'DROP TABLE notes'
+  'DROP TABLE notes',
+  `CREATE TABLE events (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    application_id INTEGER NOT NULL REFERENCES applications (id) ON DELETE CASCADE,
+    type           TEXT NOT NULL
+      CHECK (type IN ('interview', 'assessment', 'deadline', 'follow_up')),
+    title          TEXT NOT NULL DEFAULT '',
+    is_all_day     INTEGER NOT NULL CHECK (is_all_day IN (0, 1)),
+    starts_at      TEXT NOT NULL,
+    ends_at        TEXT,
+    time_zone      TEXT,
+    completed_at   TEXT,
+    cancelled_at   TEXT,
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    CHECK ((type IN ('interview', 'assessment')) = (ends_at IS NOT NULL)),
+    CHECK (ends_at > starts_at),
+    CHECK (is_all_day = 0 OR ends_at IS NULL),
+    CHECK ((is_all_day = 1) = (time_zone IS NULL)),
+    CHECK ((is_all_day = 1) = (length(starts_at) = 10)),
+    CHECK (completed_at IS NULL OR cancelled_at IS NULL)
+  ) STRICT;
+
+  CREATE INDEX events_application ON events (application_id, starts_at);
+
+  CREATE TABLE interviews (
+    event_id          INTEGER PRIMARY KEY REFERENCES events (id) ON DELETE CASCADE,
+    round             INTEGER NOT NULL CHECK (round >= 1),
+    format            TEXT CHECK (format IN ('onsite', 'video', 'phone')),
+    location          TEXT NOT NULL DEFAULT '',
+    interviewers      TEXT NOT NULL DEFAULT '',
+    preparation_notes TEXT NOT NULL DEFAULT '',
+    review            TEXT NOT NULL DEFAULT '',
+    result            TEXT CHECK (result IN ('passed', 'failed', 'waiting'))
+  ) STRICT`
 ]
 
 export function migrate(db: Database): void {

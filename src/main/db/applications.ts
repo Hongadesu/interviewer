@@ -11,10 +11,11 @@ import {
   type StageChange,
   type UpdateApplicationInput
 } from '@shared/applications'
-import { toLocalDate } from '@shared/local-date'
+import { isLocalDate, toLocalDate } from '@shared/local-date'
 
 import { AppError } from '../app-error'
 import type { Db } from '.'
+import { createEventReader } from './event-reader'
 
 const SUMMARY_COLUMNS = `
   id, company, title, stage, outcome, last_activity_at AS lastActivityAt,
@@ -34,6 +35,7 @@ interface PlacementRow {
 
 interface UndoSnapshot extends PlacementRow {
   stageChangeId: number
+  movedAt: string
 }
 
 export interface ApplicationsRepository {
@@ -51,12 +53,13 @@ export function createApplicationsRepository(
   db: Db,
   now: () => Date = () => new Date()
 ): ApplicationsRepository {
+  const events = createEventReader(db)
   const undoSnapshots = new Map<number, UndoSnapshot>()
 
   const selectAll = db.prepare<[], ApplicationSummary>(
     `SELECT ${SUMMARY_COLUMNS} FROM applications ORDER BY stage, position`
   )
-  const selectDetail = db.prepare<[number], Omit<ApplicationDetail, 'stageChanges'>>(
+  const selectDetail = db.prepare<[number], Omit<ApplicationDetail, 'stageChanges' | 'events'>>(
     `SELECT ${DETAIL_COLUMNS} FROM applications WHERE id = ?`
   )
   const selectStageChanges = db.prepare<[number], StageChange>(
@@ -113,7 +116,13 @@ export function createApplicationsRepository(
 
   function get(id: number): ApplicationDetail | undefined {
     const row = selectDetail.get(id)
-    return row && { ...row, stageChanges: selectStageChanges.all(id) }
+    return (
+      row && {
+        ...row,
+        stageChanges: selectStageChanges.all(id),
+        events: events.listByApplication(id)
+      }
+    )
   }
 
   function requireDetail(id: number): ApplicationDetail {
@@ -193,12 +202,14 @@ export function createApplicationsRepository(
     positionWithinStage(id, stage, index)
     closeGaps(previous.stage)
     const stageChangeId = insertStageChange.get(id, previous.stage, stage, outcome, changedAt)!
-    return { ...previous, stageChangeId }
+    return { ...previous, stageChangeId, movedAt: changedAt }
   })
 
   const undoMove = db.transaction((id: number, snapshot: UndoSnapshot) => {
     const current = requirePlacement(id)
-    updatePlacement.run(snapshot.stage, snapshot.outcome, snapshot.lastActivityAt, id)
+    const hasLaterActivity = current.lastActivityAt !== snapshot.movedAt
+    const lastActivityAt = hasLaterActivity ? current.lastActivityAt : snapshot.lastActivityAt
+    updatePlacement.run(snapshot.stage, snapshot.outcome, lastActivityAt, id)
     positionWithinStage(id, snapshot.stage, snapshot.position)
     closeGaps(current.stage)
     deleteStageChange.run(snapshot.stageChangeId)
@@ -250,11 +261,9 @@ function normalizeUrl(value: string): string {
 }
 
 function contactDateToTimestamp(date: string, current: Date): string {
+  if (!isLocalDate(date)) throw new AppError('最後聯絡日期格式不正確')
   // Noon keeps the calendar date stable across small time zone changes.
   const timestamp = new Date(`${date}T12:00:00`)
-  if (Number.isNaN(timestamp.getTime()) || toLocalDate(timestamp) !== date) {
-    throw new AppError('最後聯絡日期格式不正確')
-  }
 
   const today = toLocalDate(current)
   if (date > today) throw new AppError('最後聯絡日期不可晚於今天')

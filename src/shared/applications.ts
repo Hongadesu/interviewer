@@ -1,3 +1,5 @@
+import type { EventDetail } from './events'
+
 export const STAGES = ['saved', 'applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = (typeof STAGES)[number]
 
@@ -49,6 +51,7 @@ export interface ApplicationDetail extends ApplicationSummary, ApplicationFields
   updatedAt: string
   /** Oldest first. */
   stageChanges: StageChange[]
+  events: EventDetail[]
 }
 
 export type CreateApplicationInput = StagePlacement & {

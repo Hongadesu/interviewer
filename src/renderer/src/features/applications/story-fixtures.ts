@@ -42,6 +42,7 @@ export function buildApplicationDetail(
         changedAt: summary.stageEnteredAt
       }
     ],
+    events: [],
     ...overrides
   }
 }

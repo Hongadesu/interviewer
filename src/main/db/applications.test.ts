@@ -3,6 +3,7 @@ import { STAGES, type Stage, type StagePlacement } from '@shared/applications'
 
 import { openDatabase, type Db } from '.'
 import { createApplicationsRepository, type ApplicationsRepository } from './applications'
+import { createEventsRepository } from './events'
 
 describe('applications repository', () => {
   let db: Db
@@ -229,6 +230,25 @@ describe('applications repository', () => {
       const { stageChangeId } = applications.move({ id, stage: 'offer' })
       applications.undoMove(id, stageChangeId!)
       expect(applications.get(id)).toMatchObject({ stage: 'closed', outcome: 'rejected' })
+    })
+
+    it('given an event added after a move, when the move is undone, then the later activity time is kept', () => {
+      const id = add('A')
+      advanceOneDay()
+      const { stageChangeId } = applications.move({ id, stage: 'interviewing' })
+      advanceOneDay()
+      createEventsRepository(db, applications, () => currentTime).create({
+        applicationId: id,
+        type: 'follow_up',
+        schedule: { isAllDay: true, startsAt: '2026-12-31', endsAt: null, timeZone: null }
+      })
+
+      applications.undoMove(id, stageChangeId!)
+
+      expect(applications.get(id)).toMatchObject({
+        stage: 'saved',
+        lastActivityAt: currentTime.toISOString()
+      })
     })
 
     it('should reject the undo when the move is not the latest or was already undone', () => {

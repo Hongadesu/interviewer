@@ -26,7 +26,8 @@ describe('applications api', () => {
       notes: '',
       createdAt: timestamp,
       updatedAt: timestamp,
-      stageChanges: []
+      stageChanges: [],
+      events: []
     }
   }
 
