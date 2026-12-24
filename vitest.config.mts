@@ -32,6 +32,8 @@ export default defineConfig({
       },
       {
         plugins: [storybookTest({ configDir: resolve('.storybook') })],
+        // Pre-bundle every dependency so a cold cache does not reload the page mid-run.
+        optimizeDeps: { entries: ['src/renderer/src/**/*.{ts,tsx}', '!**/*.test.*'] },
         test: {
           name: 'storybook',
           browser: {
