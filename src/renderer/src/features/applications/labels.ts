@@ -1,0 +1,17 @@
+import type { Outcome, Stage } from '@shared/applications'
+
+export const STAGE_LABELS: Record<Stage, string> = {
+  saved: '收藏',
+  applied: '已投遞',
+  interviewing: '面試中',
+  offer: 'Offer',
+  closed: '已結束'
+}
+
+export const OUTCOME_LABELS: Record<Outcome, string> = {
+  accepted: '錄取並接受',
+  declined: '婉拒 Offer',
+  rejected: '未錄取',
+  withdrawn: '主動放棄',
+  ghosted: '無回音'
+}
