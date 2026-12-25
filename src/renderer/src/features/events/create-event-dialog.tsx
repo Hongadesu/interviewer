@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { CreateEventInput } from '@shared/events'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { EventForm, type EventFormProps } from './event-form'
@@ -23,9 +24,18 @@ export function CreateEventDialog({
   children,
   ...formProps
 }: CreateEventDialogProps): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !formProps.isSaving && onClose()}>
-      <DialogContent className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        ref={ref}
+        // Skips the help button, which comes first.
+        initialFocus={() =>
+          ref.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+        }
+        className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>新增行程</DialogTitle>
         </DialogHeader>

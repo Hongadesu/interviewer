@@ -1,8 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TriangleAlertIcon } from 'lucide-react'
 import { STAGES } from '@shared/applications'
 import {
-  EVENT_TYPES,
   findConflicts,
   getNextRound,
   hasDuration,
@@ -17,7 +16,6 @@ import { DialogFooter } from '@/components/ui/dialog'
 import { FieldError, FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Select,
   SelectContent,
@@ -41,13 +39,8 @@ import {
   type NewApplicationValues
 } from './event-form-values'
 import { formatSchedule } from './event-time'
-import { EventTypeIcon } from './event-type-icon'
-import {
-  EVENT_TYPE_LABELS,
-  getEventTitle,
-  INTERVIEW_FORMAT_LABELS,
-  INTERVIEW_LOCATION_LABELS
-} from './labels'
+import { EventTypePicker } from './event-type-picker'
+import { getEventTitle, INTERVIEW_FORMAT_LABELS, INTERVIEW_LOCATION_LABELS } from './labels'
 
 const TITLE_PLACEHOLDERS: Record<EventType, string> = {
   interview: '例如：主管面',
@@ -93,7 +86,6 @@ export function EventForm({
   onCancel,
   onDirtyChange
 }: EventFormProps): React.JSX.Element {
-  const typeLabelId = useId()
   const [initial] = useState(initialValues)
   const [values, setValues] = useState(initial)
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -141,28 +133,7 @@ export function EventForm({
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <FieldGroup>
         {!isEditing && (
-          <FieldSet>
-            <FieldLegend id={typeLabelId} variant="label">
-              類型
-            </FieldLegend>
-            <RadioGroup
-              aria-labelledby={typeLabelId}
-              className="grid-cols-4"
-              value={type}
-              onValueChange={(next) => change({ type: next as EventType })}
-            >
-              {EVENT_TYPES.map((item) => (
-                <Label
-                  key={item}
-                  className="gap-1.5 rounded-lg border px-2.5 py-2 font-normal has-data-checked:border-primary has-data-checked:bg-primary/5"
-                >
-                  <RadioGroupItem value={item} />
-                  <EventTypeIcon type={item} />
-                  {EVENT_TYPE_LABELS[item]}
-                </Label>
-              ))}
-            </RadioGroup>
-          </FieldSet>
+          <EventTypePicker value={type} onValueChange={(next) => change({ type: next })} />
         )}
         {!isEditing &&
           (newApplication ? (

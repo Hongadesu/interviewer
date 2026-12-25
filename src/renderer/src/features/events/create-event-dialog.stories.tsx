@@ -40,7 +40,24 @@ async function submit(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: '新增' }))
 }
 
-export const Interview: Story = {}
+export const Interview: Story = {
+  play: async () => {
+    const interview = await screen.findByRole('radio', { name: '面試' })
+    await waitFor(() => expect(interview).toHaveFocus())
+  }
+}
+
+export const TypeHelp: Story = {
+  play: async ({ args }) => {
+    await userEvent.hover(await screen.findByRole('button', { name: '行程類型說明' }))
+    await screen.findByRole('dialog', { name: '該選哪一種？' })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '該選哪一種？' })).not.toBeInTheDocument()
+    )
+    await expect(args.onClose).not.toHaveBeenCalled()
+  }
+}
 
 export const PreselectedApplication: Story = {
   args: { defaults: PRESELECTED },
