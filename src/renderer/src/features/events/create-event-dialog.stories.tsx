@@ -159,7 +159,7 @@ export const ApplicationOptions: Story = {
     await userEvent.click(await getPicker())
     const options = await screen.findAllByRole('option')
     await expect(options.map((option) => option.textContent)).toEqual([
-      'XX科技 · 前端工程師面試中',
+      'XX科技 · 前端工程師面試階段',
       '海島設計 · UI 工程師已投遞',
       '舊雨科技 · 後端工程師已結束',
       '新增應徵'

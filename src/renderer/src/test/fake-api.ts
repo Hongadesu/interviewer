@@ -53,7 +53,7 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
       applications = applications.map((item) => (item.id === id ? updated : item))
       return updated
     },
-    move: async ({ id, stage, outcome = null, index = 0 }) => {
+    move: async ({ id, stage, outcome = null, index = 0, cancelEventIds = [] }) => {
       const current = find(id)
       const before = applications
       const others = applications.filter((item) => item.id !== id)
@@ -61,14 +61,24 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
       applications = others.toSpliced(next ? others.indexOf(next) : others.length, 0, {
         ...current,
         stage,
-        outcome
+        outcome,
+        events: current.events.map((event) =>
+          cancelEventIds.includes(event.id)
+            ? { ...event, cancelledAt: new Date().toISOString() }
+            : event
+        )
       })
       if (current.stage === stage) return { stageChangeId: null }
       undoSnapshots.set(nextId, before)
       return { stageChangeId: nextId++ }
     },
     undoMove: async (_, stageChangeId) => {
-      applications = undoSnapshots.get(stageChangeId)!
+      // Only the placement is restored, so later changes to the events are kept.
+      applications = undoSnapshots.get(stageChangeId)!.map(({ id, stage, outcome }) => ({
+        ...find(id),
+        stage,
+        outcome
+      }))
     },
     remove: async (id) => {
       applications = applications.filter((item) => item.id !== id)

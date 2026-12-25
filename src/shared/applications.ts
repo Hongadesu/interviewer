@@ -68,6 +68,8 @@ export type MoveApplicationInput = StagePlacement & {
   id: number
   /** Zero-based position in the target stage; defaults to the top. */
   index?: number
+  /** Open events to cancel together with closing the application; undoing does not restore them. */
+  cancelEventIds?: number[]
 }
 
 export interface MoveApplicationResult {

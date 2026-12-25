@@ -111,7 +111,7 @@ describe('creating an event', () => {
 
     await waitForDialogToClose('新增行程')
     await waitFor(() => expect(getCard('Globex')).toHaveTextContent('第 1 輪·明天 10:00'))
-    const column = screen.getByRole('region', { name: '面試中' })
+    const column = screen.getByRole('region', { name: '面試階段' })
     expect(column).toContainElement(getCard('Globex'))
   })
 

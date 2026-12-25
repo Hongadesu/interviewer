@@ -75,6 +75,12 @@ describe('applications IPC', () => {
     [IPC.applicationsUpdate, [1, { workMode: 'office' }]],
     [IPC.applicationsUpdate, [1, { notes: null }]],
     [IPC.applicationsMove, [{ id: 1, stage: 'applied', index: -1 }]],
+    [IPC.applicationsMove, [{ id: 1, stage: 'applied', cancelEventIds: [1] }]],
+    [
+      IPC.applicationsMove,
+      [{ id: 1, stage: 'closed', outcome: 'rejected', cancelEventIds: ['1'] }]
+    ],
+    [IPC.applicationsMove, [{ id: 1, stage: 'closed', outcome: 'rejected', cancelEventIds: 1 }]],
     [IPC.applicationsUndoMove, [1, null]]
   ])('should reject the request when %s receives %j', (channel, args) => {
     invoke(IPC.applicationsCreate, validInput)

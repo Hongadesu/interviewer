@@ -3,7 +3,7 @@ import { STAGES, type Stage, type StagePlacement } from '@shared/applications'
 
 import { openDatabase, type Db } from '.'
 import { createApplicationsRepository, type ApplicationsRepository } from './applications'
-import { createEventsRepository } from './events'
+import { createEventsRepository, type EventsRepository } from './events'
 
 describe('applications repository', () => {
   let db: Db
@@ -260,6 +260,76 @@ describe('applications repository', () => {
       applications.undoMove(id, latest)
       expect(() => applications.undoMove(id, latest)).toThrow('這次移動已無法復原')
       expect(applications.get(id)!.stage).toBe('applied')
+    })
+  })
+
+  describe('move with events to cancel', () => {
+    const closed = { stage: 'closed', outcome: 'withdrawn' } as const
+    let events: EventsRepository
+    let id: number
+
+    beforeEach(() => {
+      events = createEventsRepository(db, applications, () => currentTime)
+      id = add('Acme', { stage: 'interviewing' })
+    })
+
+    function addDeadline(applicationId = id): number {
+      return events.create({
+        applicationId,
+        type: 'deadline',
+        schedule: { isAllDay: true, startsAt: '2026-12-31', endsAt: null, timeZone: null }
+      }).id
+    }
+
+    function cancelledIds(): number[] {
+      return events
+        .list()
+        .filter(({ cancelledAt }) => cancelledAt)
+        .map((event) => event.id)
+    }
+
+    it('should cancel only the given events when the application is closed', () => {
+      const [first, second] = [addDeadline(), addDeadline(), addDeadline()]
+      applications.move({ id, ...closed, cancelEventIds: [first, second] })
+
+      expect(applications.get(id)).toMatchObject(closed)
+      expect(cancelledIds()).toEqual([first, second])
+    })
+
+    it('should keep the events cancelled when the move is undone', () => {
+      const eventId = addDeadline()
+      const { stageChangeId } = applications.move({ id, ...closed, cancelEventIds: [eventId] })
+      applications.undoMove(id, stageChangeId!)
+
+      expect(applications.get(id)).toMatchObject({ stage: 'interviewing', outcome: null })
+      expect(cancelledIds()).toEqual([eventId])
+
+      events.reopen(eventId)
+      expect(cancelledIds()).toEqual([])
+    })
+
+    it.each<[string, () => number]>([
+      ['belongs to another application', () => addDeadline(add('Globex'))],
+      ['is completed', () => events.complete(addDeadline()).id],
+      ['is already cancelled', () => events.cancel(addDeadline()).id],
+      ['does not exist', () => 999]
+    ])('given an event that %s, when closing, then nothing changes', (_, prepare) => {
+      const valid = addDeadline()
+      const invalid = prepare()
+      const before = [applications.get(id), events.list()]
+
+      expect(() => applications.move({ id, ...closed, cancelEventIds: [valid, invalid] })).toThrow(
+        '要取消的行程已變更'
+      )
+      expect([applications.get(id), events.list()]).toEqual(before)
+    })
+
+    it('should reject cancelling events when the application is not being closed', () => {
+      const cancelEventIds = [addDeadline()]
+      expect(() => applications.move({ id, stage: 'offer', cancelEventIds })).toThrow()
+      applications.move({ id, ...closed })
+      expect(() => applications.move({ id, ...closed, cancelEventIds })).toThrow()
+      expect(cancelledIds()).toEqual([])
     })
   })
 

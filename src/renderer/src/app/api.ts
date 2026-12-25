@@ -89,7 +89,8 @@ export const api = createApi({
         )
         queryFulfilled.catch(patch.undo)
       },
-      invalidatesTags: (_result, _error, { id }) => [LIST_TAG, { type: 'Application', id }]
+      invalidatesTags: (_result, _error, { id, cancelEventIds = [] }) =>
+        cancelEventIds.length > 0 ? eventTags(id) : [LIST_TAG, { type: 'Application', id }]
     }),
     undoMoveApplication: build.mutation<null, { applicationId: number; stageChangeId: number }>({
       query:

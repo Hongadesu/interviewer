@@ -152,6 +152,30 @@ describe('events api', () => {
     await expectEverywhere([{ cancelledAt: expect.any(String) }])
   })
 
+  it('should refresh the events, board, and detail when closing cancels an event', async () => {
+    const { stageChangeId } = await store
+      .dispatch(
+        api.endpoints.moveApplication.initiate({
+          id: 1,
+          stage: 'closed',
+          outcome: 'withdrawn',
+          cancelEventIds: [key.id]
+        })
+      )
+      .unwrap()
+    await expectEverywhere([{ cancelledAt: expect.any(String) }])
+    expect(cachedDetail().stage).toBe('closed')
+
+    await store.dispatch(
+      api.endpoints.undoMoveApplication.initiate({
+        applicationId: 1,
+        stageChangeId: stageChangeId!
+      })
+    )
+    await vi.waitFor(() => expect(cachedDetail().stage).not.toBe('closed'))
+    await expectEverywhere([{ cancelledAt: expect.any(String) }])
+  })
+
   it('should refetch the events when the application is renamed or deleted', async () => {
     const list = vi.spyOn(window.api.events, 'list')
 

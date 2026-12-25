@@ -54,7 +54,7 @@ export const MoveWithKeyboard: Story = {
     await openMenu(canvasElement)
     await expect(screen.queryByRole('menuitem', { name: '已投遞' })).not.toBeInTheDocument()
 
-    const target = screen.getByRole('menuitem', { name: '面試中' })
+    const target = screen.getByRole('menuitem', { name: '面試階段' })
     for (let press = 0; press < 5 && document.activeElement !== target; press++) {
       await userEvent.keyboard('{ArrowDown}')
     }

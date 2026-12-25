@@ -11,7 +11,8 @@ import { StageDot } from './stage-dot'
 export interface ApplicationDetailViewProps {
   application: ApplicationDetail
   now: Date
-  /** The opened event, shown above everything else. */
+  guidanceSection?: React.ReactNode
+  /** The opened event, shown above the rest of the details. */
   eventSection?: React.ReactNode
   openedEventId?: number
   onEdit: () => void
@@ -23,6 +24,7 @@ export interface ApplicationDetailViewProps {
 export function ApplicationDetailView({
   application,
   now,
+  guidanceSection,
   eventSection,
   openedEventId,
   onEdit,
@@ -67,6 +69,7 @@ export function ApplicationDetailView({
         </div>
       </SheetHeader>
       <div className="flex flex-col gap-6 px-4 pb-6">
+        {guidanceSection}
         {eventSection}
         {!hasInformation && <p className="text-sm text-muted-foreground">尚未補充職缺資訊</p>}
         {url && (

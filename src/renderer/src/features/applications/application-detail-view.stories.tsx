@@ -6,6 +6,8 @@ import { ApplicationDetailView } from './application-detail-view'
 import { EventDetailCard } from '@/features/events/event-detail-card'
 import { PreviousInterviews } from '@/features/events/previous-interviews'
 import { APPLICATION_EVENTS } from '@/features/events/story-fixtures'
+import { DetailGuidance } from '@/features/guidance/detail-guidance'
+import { GUIDANCE_EXAMPLES } from '@/features/guidance/story-fixtures'
 import { buildApplicationDetail, COMPLETE_APPLICATION, STORY_NOW } from './story-fixtures'
 
 const onClose = fn()
@@ -72,6 +74,18 @@ export const OpenedEvent: Story = {
     // Notes from earlier rounds and the job description must not need another click.
     await expect(await screen.findByText(/兩週內安排技術面/)).toBeVisible()
     await expect(screen.getByText(/負責產品前端架構/)).toBeVisible()
+  }
+}
+
+export const WithGuidance: Story = {
+  args: {
+    guidanceSection: (
+      <DetailGuidance
+        guidance={GUIDANCE_EXAMPLES.interviewPassed.guidance}
+        now={STORY_NOW}
+        onAction={fn()}
+      />
+    )
   }
 }
 

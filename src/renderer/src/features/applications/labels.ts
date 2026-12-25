@@ -3,7 +3,7 @@ import type { Outcome, Stage, WorkMode } from '@shared/applications'
 export const STAGE_LABELS: Record<Stage, string> = {
   saved: '收藏',
   applied: '已投遞',
-  interviewing: '面試中',
+  interviewing: '面試階段',
   offer: 'Offer',
   closed: '已結束'
 }

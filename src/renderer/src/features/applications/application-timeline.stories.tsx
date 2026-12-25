@@ -39,7 +39,7 @@ export const StagesAndEvents: Story = {
 
     const history = within(canvas.getByRole('list', { name: '紀錄' })).getAllByRole('listitem')
     await expect(history.map((item) => item.textContent)).toEqual([
-      expect.stringContaining('移到「面試中」'),
+      expect.stringContaining('移到「面試階段」'),
       expect.stringContaining('線上測驗'),
       expect.stringContaining('補交作品集'),
       expect.stringContaining('人資面'),

@@ -3,6 +3,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { ApplicationCard } from './application-card'
 import { ApplicationCardMenu } from './application-card-menu'
 import { allDay, between, buildEvent } from '@/features/events/story-fixtures'
+import { GUIDANCE_EXAMPLES } from '@/features/guidance/story-fixtures'
 import { buildApplication, STORY_NOW } from './story-fixtures'
 
 const meta = {
@@ -12,6 +13,7 @@ const meta = {
     application: buildApplication(),
     now: STORY_NOW,
     onOpen: fn(),
+    onGuidanceAction: fn(),
     menu: (
       <ApplicationCardMenu
         company="XX科技"
@@ -94,3 +96,90 @@ export const Dragging: Story = { args: { isDragging: true } }
 export const DropAbove: Story = { args: { dropEdge: 'top' } }
 
 export const DropBelow: Story = { args: { dropEdge: 'bottom' } }
+
+export const SingleAction: Story = {
+  args: GUIDANCE_EXAMPLES.interviewBeforeStage,
+  play: async ({ args, canvasElement }) => {
+    const button = within(canvasElement).getByRole('button', {
+      name: '移到「面試階段」：XX科技'
+    })
+    await userEvent.click(button)
+    await expect(args.onGuidanceAction).toHaveBeenCalledExactlyOnceWith({
+      kind: 'move',
+      stage: 'interviewing'
+    })
+    await expect(args.onOpen).not.toHaveBeenCalled()
+  }
+}
+
+export const SeveralActions: Story = {
+  args: GUIDANCE_EXAMPLES.noReply,
+  play: async ({ args, canvasElement }) => {
+    within(canvasElement).getByRole('button', { name: '下一步：XX科技' }).focus()
+    await userEvent.keyboard('{Enter}')
+    const items = await screen.findAllByRole('menuitem')
+    await expect(items.map((item) => item.textContent)).toEqual([
+      '移到「面試階段」',
+      '移回「收藏」',
+      '結束應徵',
+      '再等一週'
+    ])
+    await waitFor(() => expect(items[0]).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    await expect(args.onGuidanceAction).toHaveBeenCalledExactlyOnceWith({
+      kind: 'close',
+      suggestedOutcome: 'ghosted'
+    })
+    await expect(args.onOpen).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+  }
+}
+
+export const OfferDeadline: Story = {
+  args: GUIDANCE_EXAMPLES.offerDeadline,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('待決定')).toBeVisible()
+    // The deadline must not be repeated as the next event.
+    await expect(canvas.getAllByText(/12\/31/)).toHaveLength(1)
+  }
+}
+
+export const NothingToDo: Story = {
+  args: GUIDANCE_EXAMPLES.awaitingReply,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('等待中')).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: /下一步/ })).not.toBeInTheDocument()
+  }
+}
+
+export const GuidancePending: Story = {
+  args: { ...GUIDANCE_EXAMPLES.interviewEnded, isGuidancePending: true }
+}
+
+const renderEverySituation: Story['render'] = (args) => (
+  <div className="grid w-200 grid-cols-3 items-start gap-3 bg-background p-3">
+    {Object.entries(GUIDANCE_EXAMPLES).map(([name, example]) => (
+      <ApplicationCard key={name} {...args} {...example} />
+    ))}
+  </div>
+)
+
+export const EverySituation: Story = { render: renderEverySituation }
+
+export const EverySituationDark: Story = {
+  render: renderEverySituation,
+  globals: { theme: 'dark' }
+}
+
+export const NarrowWithGuidance: Story = {
+  args: GUIDANCE_EXAMPLES.resultOverdue,
+  decorators: [
+    (Story) => (
+      <div className="w-36">
+        <Story />
+      </div>
+    )
+  ]
+}

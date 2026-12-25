@@ -111,6 +111,11 @@ export function createApplicationsRepository(
        VALUES (?, ?, ?, ?, ?) RETURNING id`
     )
     .pluck()
+  const cancelOpenEvent = db.prepare<{ id: number; applicationId: number; cancelledAt: string }>(
+    `UPDATE events SET cancelled_at = @cancelledAt, updated_at = @cancelledAt
+     WHERE id = @id AND application_id = @applicationId
+       AND completed_at IS NULL AND cancelled_at IS NULL`
+  )
   const deleteStageChange = db.prepare<[number]>('DELETE FROM stage_changes WHERE id = ?')
   const deleteApplication = db.prepare<[number]>('DELETE FROM applications WHERE id = ?')
 
@@ -187,9 +192,12 @@ export function createApplicationsRepository(
   })
 
   const move = db.transaction((input: MoveApplicationInput): UndoSnapshot | null => {
-    const { id, stage, index = 0 } = input
+    const { id, stage, index = 0, cancelEventIds = [] } = input
     const outcome = input.outcome ?? null
     const previous = requirePlacement(id)
+    if (cancelEventIds.length > 0 && (stage !== 'closed' || previous.stage === stage)) {
+      throw new AppError('只有結束應徵時可以一併取消行程')
+    }
 
     if (previous.stage === stage) {
       if (previous.outcome !== outcome) throw new AppError('無法在同一階段內變更結果')
@@ -202,6 +210,14 @@ export function createApplicationsRepository(
     positionWithinStage(id, stage, index)
     closeGaps(previous.stage)
     const stageChangeId = insertStageChange.get(id, previous.stage, stage, outcome, changedAt)!
+    for (const eventId of cancelEventIds) {
+      const { changes } = cancelOpenEvent.run({
+        id: eventId,
+        applicationId: id,
+        cancelledAt: changedAt
+      })
+      if (changes === 0) throw new AppError('要取消的行程已變更，請重新確認')
+    }
     return { ...previous, stageChangeId, movedAt: changedAt }
   })
 

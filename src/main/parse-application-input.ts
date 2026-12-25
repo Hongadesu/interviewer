@@ -55,12 +55,19 @@ export function parseUpdateInput(value: unknown): UpdateApplicationInput {
 
 export function parseMoveInput(value: unknown): MoveApplicationInput {
   const input = parseRecord(value)
+  const placement = parsePlacement(input)
+  if (input.cancelEventIds !== undefined && placement.stage !== 'closed') throwInvalid()
 
   return {
-    ...parsePlacement(input),
+    ...placement,
     id: parseId(input.id),
-    index: parseOptional(input.index, parseIndex)
+    index: parseOptional(input.index, parseIndex),
+    cancelEventIds: parseOptional(input.cancelEventIds, parseIds)
   }
+}
+
+function parseIds(value: unknown): number[] {
+  return Array.isArray(value) ? value.map(parseId) : throwInvalid()
 }
 
 function parsePlacement(input: Record<string, unknown>): StagePlacement {

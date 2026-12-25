@@ -1,10 +1,13 @@
 import type { ApplicationSummary } from '@shared/applications'
 import { daysSince } from '@shared/days-since'
 import type { EventSummary } from '@shared/events'
+import type { Guidance, GuidanceAction } from '@shared/guidance'
 import { Badge } from '@/components/ui/badge'
 import { formatRelativeStart } from '@/features/events/event-time'
 import { EventTypeIcon } from '@/features/events/event-type-icon'
 import { EVENT_TYPE_LABELS } from '@/features/events/labels'
+import { ActionStatusBadge } from '@/features/guidance/action-status-badge'
+import { CardGuidance } from '@/features/guidance/card-guidance'
 import { cn } from '@/lib/utils'
 import { OUTCOME_LABELS } from './labels'
 
@@ -12,6 +15,10 @@ export interface ApplicationCardProps {
   application: ApplicationSummary
   now: Date
   nextEvent?: EventSummary
+  /** Omit while it is unknown, or when the application is closed. */
+  guidance?: Guidance
+  isGuidancePending?: boolean
+  onGuidanceAction?: (action: GuidanceAction) => void
   menu: React.ReactNode
   onOpen: () => void
   isDragging?: boolean
@@ -23,6 +30,9 @@ export function ApplicationCard({
   application,
   now,
   nextEvent,
+  guidance,
+  isGuidancePending,
+  onGuidanceAction = () => undefined,
   menu,
   onOpen,
   isDragging = false,
@@ -30,6 +40,9 @@ export function ApplicationCard({
   ref
 }: ApplicationCardProps): React.JSX.Element {
   const { company, title, outcome, stageEnteredAt } = application
+  // The guidance already states when the reply is due.
+  const isNextEventRepeated =
+    guidance?.reason.kind === 'offer_deadline' && guidance.reason.event.id === nextEvent?.id
 
   return (
     <article
@@ -64,11 +77,24 @@ export function ApplicationCard({
         </button>
         <div className="relative z-10 -mt-1 -mr-1">{menu}</div>
       </div>
-      {nextEvent && <NextEvent event={nextEvent} now={now} />}
+      {nextEvent && !isNextEventRepeated && <NextEvent event={nextEvent} now={now} />}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {guidance && <ActionStatusBadge status={guidance.status} />}
         {outcome && <Badge variant="secondary">{OUTCOME_LABELS[outcome]}</Badge>}
         <span>{describeDays(daysSince(stageEnteredAt, now), outcome !== null)}</span>
       </div>
+      {guidance && (
+        // Stays above the button that covers the card.
+        <div className="relative z-10">
+          <CardGuidance
+            company={company}
+            guidance={guidance}
+            now={now}
+            isPending={isGuidancePending}
+            onAction={onGuidanceAction}
+          />
+        </div>
+      )}
     </article>
   )
 }

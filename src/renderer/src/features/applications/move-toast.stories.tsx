@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '移動應徵' }))
-    await expect(await screen.findByText('XX科技 已移到「面試中」')).toBeInTheDocument()
+    await expect(await screen.findByText('XX科技 已移到「面試階段」')).toBeInTheDocument()
   }
 }
 
