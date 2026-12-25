@@ -8,6 +8,7 @@ import type {
   MoveApplicationResult,
   UpdateApplicationInput
 } from '@shared/applications'
+import type { RestorePreview } from '@shared/backup'
 import type {
   CreateEventInput,
   EventDetail,
@@ -46,7 +47,7 @@ function eventTags(applicationId: number): Tag[] {
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: ipcBaseQuery,
-  tagTypes: ['Application', 'Event'],
+  tagTypes: ['Application', 'Event', 'RestorePoint'],
   endpoints: (build) => ({
     getApplications: build.query<ApplicationSummary[], void>({
       query: () => () => window.api.applications.list(),
@@ -174,6 +175,26 @@ export const api = createApi({
         () =>
           window.api.events.remove(id),
       invalidatesTags: (_result, _error, { applicationId }) => eventTags(applicationId)
+    }),
+    exportEvents: build.mutation<number | null, number[]>({
+      query: (ids) => () => window.api.events.export(ids)
+    }),
+    exportBackup: build.mutation<boolean, void>({
+      query: () => () => window.api.backup.export()
+    }),
+    chooseBackup: build.mutation<RestorePreview | null, void>({
+      query: () => () => window.api.backup.choose()
+    }),
+    restoreBackup: build.mutation<null, void>({
+      query: () => () => window.api.backup.restore(),
+      invalidatesTags: ['Application', 'Event', 'RestorePoint']
+    }),
+    hasRestorePoint: build.query<boolean, void>({
+      query: () => () => window.api.backup.hasRestorePoint(),
+      providesTags: ['RestorePoint']
+    }),
+    openRestorePoints: build.mutation<null, void>({
+      query: () => () => window.api.backup.openRestorePoints()
     })
   })
 })
@@ -194,5 +215,11 @@ export const {
   useCompleteEventMutation,
   useCancelEventMutation,
   useReopenEventMutation,
-  useDeleteEventMutation
+  useDeleteEventMutation,
+  useExportEventsMutation,
+  useExportBackupMutation,
+  useChooseBackupMutation,
+  useRestoreBackupMutation,
+  useHasRestorePointQuery,
+  useOpenRestorePointsMutation
 } = api

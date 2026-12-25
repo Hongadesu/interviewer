@@ -5,6 +5,11 @@ export function parseId(value: unknown): number {
   return value as number
 }
 
+export function parseIds(value: unknown): number[] {
+  if (!Array.isArray(value)) throwInvalid()
+  return value.map(parseId)
+}
+
 export function parseRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null) throwInvalid()
   return value as Record<string, unknown>

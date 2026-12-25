@@ -1,4 +1,5 @@
 import { SqliteError } from 'better-sqlite3'
+import type { BackupCounts } from '@shared/backup'
 import { isHttpUrl, OUTCOMES, STAGES, WORK_MODES } from '@shared/applications'
 import { EVENT_TYPES, INTERVIEW_FORMATS, INTERVIEW_RESULTS } from '@shared/events'
 import { isLocalDate } from '@shared/local-date'
@@ -22,11 +23,6 @@ export interface Backup {
   /** ISO 8601, UTC. */
   exportedAt: string
   tables: BackupTables
-}
-
-export interface BackupCounts {
-  applications: number
-  events: number
 }
 
 export interface BackupRepository {

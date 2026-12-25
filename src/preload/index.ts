@@ -27,7 +27,15 @@ const api: AppApi = {
     complete: (id) => invoke(IPC.eventsComplete, id),
     cancel: (id) => invoke(IPC.eventsCancel, id),
     reopen: (id) => invoke(IPC.eventsReopen, id),
-    remove: (id) => invoke(IPC.eventsRemove, id)
+    remove: (id) => invoke(IPC.eventsRemove, id),
+    export: (ids) => invoke(IPC.eventsExport, ids)
+  },
+  backup: {
+    export: () => invoke(IPC.backupExport),
+    choose: () => invoke(IPC.backupChoose),
+    restore: () => invoke(IPC.backupRestore),
+    hasRestorePoint: () => invoke(IPC.backupHasRestorePoint),
+    openRestorePoints: () => invoke(IPC.backupOpenRestorePoints)
   }
 }
 
