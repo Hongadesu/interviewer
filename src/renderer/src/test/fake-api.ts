@@ -1,12 +1,17 @@
 import type { ApplicationDetail } from '@shared/applications'
-import { getNextRound, type EventDetail } from '@shared/events'
+import type { BackupCounts } from '@shared/backup'
+import { getEventStatus, getNextRound, type EventDetail } from '@shared/events'
 import type { AppApi } from '@shared/ipc'
 import { buildApplicationDetail } from '@/features/applications/story-fixtures'
 
 /** An in-memory stand-in for the main process. */
-export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppApi {
+export function createFakeApi(
+  initial: Partial<ApplicationDetail>[] = [],
+  backup: Partial<ApplicationDetail>[] = []
+): AppApi {
   let applications = initial.map((item) => buildApplicationDetail(item))
   let nextId = 100
+  let hasRestorePoint = false
   const undoSnapshots = new Map<number, ApplicationDetail[]>()
 
   function find(id: number): ApplicationDetail {
@@ -38,6 +43,10 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
     const { events } = find(event.applicationId)
     storeEvents(event.applicationId, [...events.filter(({ id }) => id !== event.id), event])
     return event
+  }
+
+  function count(items: ApplicationDetail[]): BackupCounts {
+    return { applications: items.length, events: items.flatMap(({ events }) => events).length }
   }
 
   const applicationsApi: AppApi['applications'] = {
@@ -180,7 +189,24 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
           applicationId,
           find(applicationId).events.filter((event) => event.id !== id)
         )
-      }
+      },
+      export: async (ids) =>
+        ids.filter((id) => getEventStatus(findEvent(id), new Date()) === 'upcoming').length
+    },
+    backup: {
+      export: async () => true,
+      choose: async () => ({
+        exportedAt: new Date().toISOString(),
+        backup: count(backup.map((item) => buildApplicationDetail(item))),
+        current: count(applications)
+      }),
+      restore: async () => {
+        hasRestorePoint ||= applications.length > 0
+        applications = backup.map((item) => buildApplicationDetail(item))
+        undoSnapshots.clear()
+      },
+      hasRestorePoint: async () => hasRestorePoint,
+      openRestorePoints: async () => undefined
     }
   }
 }

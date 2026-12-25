@@ -6,6 +6,7 @@ import type {
   MoveApplicationResult,
   UpdateApplicationInput
 } from './applications'
+import type { RestorePreview } from './backup'
 import type {
   CreateEventInput,
   EventDetail,
@@ -33,6 +34,22 @@ export interface AppApi {
     cancel: (id: number) => Promise<EventDetail>
     reopen: (id: number) => Promise<EventDetail>
     remove: (id: number) => Promise<void>
+    /**
+     * Saves the upcoming ones among the given events as an iCalendar file.
+     * Resolves to how many were exported, or `null` when the user cancels.
+     */
+    export: (ids: number[]) => Promise<number | null>
+  }
+  backup: {
+    /** Resolves to whether a file was saved. */
+    export: () => Promise<boolean>
+    /** Checks a file chosen by the user; resolves to `null` when the user cancels. */
+    choose: () => Promise<RestorePreview | null>
+    /** Replaces all data with the backup that was chosen last. */
+    restore: () => Promise<void>
+    /** Whether data replaced by an earlier restore is still available. */
+    hasRestorePoint: () => Promise<boolean>
+    openRestorePoints: () => Promise<void>
   }
 }
 
@@ -51,7 +68,13 @@ export const IPC = {
   eventsComplete: 'events:complete',
   eventsCancel: 'events:cancel',
   eventsReopen: 'events:reopen',
-  eventsRemove: 'events:remove'
+  eventsRemove: 'events:remove',
+  eventsExport: 'events:export',
+  backupExport: 'backup:export',
+  backupChoose: 'backup:choose',
+  backupRestore: 'backup:restore',
+  backupHasRestorePoint: 'backup:has-restore-point',
+  backupOpenRestorePoints: 'backup:open-restore-points'
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]

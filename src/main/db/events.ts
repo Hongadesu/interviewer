@@ -11,6 +11,7 @@ import {
   type RecordResultInput,
   type UpdateEventInput
 } from '@shared/events'
+import type { IcsEvent } from '@shared/ics'
 import { isLocalDate } from '@shared/local-date'
 
 import { AppError } from '../app-error'
@@ -35,6 +36,8 @@ interface ScheduleParams {
 
 export interface EventsRepository {
   list: () => EventSummary[]
+  /** Skips ids that do not exist. */
+  listForExport: (ids: number[]) => IcsEvent[]
   create: (input: CreateEventInput) => EventDetail
   update: (id: number, input: UpdateEventInput) => EventDetail
   /** Completes an interview, or replaces the result of a completed one. */
@@ -212,6 +215,7 @@ export function createEventsRepository(
 
   return {
     list: reader.list,
+    listForExport: reader.listForExport,
     create,
     update,
     recordResult,

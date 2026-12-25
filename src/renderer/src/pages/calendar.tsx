@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EVENT_TYPES, type EventSummary, type EventType } from '@shared/events'
+import { EVENT_TYPES, getEventStatus, type EventSummary, type EventType } from '@shared/events'
 import { toLocalDate } from '@shared/local-date'
 import { useGetEventsQuery } from '@/app/api'
 import { LoadError } from '@/components/load-error'
@@ -13,6 +13,7 @@ import {
 } from '@/features/events/event-form-values'
 import { EventsCalendar, type CalendarSlot } from '@/features/events/events-calendar'
 import { useCalendarPosition } from '@/features/events/use-calendar-position'
+import { useExportEvents } from '@/features/events/use-export-events'
 import { useRescheduleEvent } from '@/features/events/use-reschedule-event'
 import { getErrorMessage } from '@/lib/error-message'
 import { useNow } from '@/lib/use-now'
@@ -28,6 +29,10 @@ export function CalendarPage(): React.JSX.Element {
   const { data: events, error, refetch } = useGetEventsQuery()
   const { open } = useOpenedDetail()
   const reschedule = useRescheduleEvent()
+  const { isExporting, exportEvents } = useExportEvents()
+  const exportable = events?.filter(
+    (event) => visibleTypes.includes(event.type) && getEventStatus(event, now) === 'upcoming'
+  )
 
   function createAt({ startsAt, isAllDay }: CalendarSlot): void {
     // Interviews always have a time, so the all-day row suggests a deadline instead.
@@ -46,8 +51,12 @@ export function CalendarPage(): React.JSX.Element {
         onDateChange={(next) => changePosition({ date: next })}
         onVisibleTypesChange={setVisibleTypes}
         onCreate={() => setNewEvent({ startsAt: suggestStart(new Date()) })}
+        exportCount={exportable?.length}
+        isExporting={isExporting}
+        onExport={exportable && (() => exportEvents(exportable))}
       />
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* The page scrolls instead of squeezing the days when the window is zoomed in. */}
+      <div className="flex min-h-96 flex-1 flex-col">
         {!events && error ? (
           <LoadError title="無法載入行程" message={getErrorMessage(error)!} onRetry={refetch} />
         ) : (

@@ -1,6 +1,7 @@
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon } from 'lucide-react'
 import { EVENT_TYPES, type EventType } from '@shared/events'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { CALENDAR_VIEWS, formatPeriod, shiftPeriod, type CalendarView } from './calendar-period'
 import { EventTypeIcon } from './event-type-icon'
@@ -20,6 +21,10 @@ export interface CalendarToolbarProps {
   onDateChange: (date: string) => void
   onVisibleTypesChange: (types: EventType[]) => void
   onCreate: () => void
+  /** Upcoming events of the visible types, regardless of the shown period. */
+  exportCount?: number
+  isExporting?: boolean
+  onExport?: () => void
 }
 
 export function CalendarToolbar({
@@ -30,7 +35,10 @@ export function CalendarToolbar({
   onViewChange,
   onDateChange,
   onVisibleTypesChange,
-  onCreate
+  onCreate,
+  exportCount = 0,
+  isExporting = false,
+  onExport
 }: CalendarToolbarProps): React.JSX.Element {
   function toggleType(type: EventType): void {
     onVisibleTypesChange(
@@ -97,11 +105,50 @@ export function CalendarToolbar({
             </Button>
           ))}
         </div>
+        {onExport && (
+          <ExportButton count={exportCount} isExporting={isExporting} onClick={onExport} />
+        )}
         <Button onClick={onCreate}>
           <PlusIcon />
           新增行程
         </Button>
       </div>
     </div>
+  )
+}
+
+interface ExportButtonProps {
+  count: number
+  isExporting: boolean
+  onClick: () => void
+}
+
+function ExportButton({ count, isExporting, onClick }: ExportButtonProps): React.JSX.Element {
+  const label = isExporting ? '匯出中…' : '匯出'
+  const description =
+    count > 0 ? `${count} 個即將到來的行程，依顯示的類型` : '顯示的類型沒有即將到來的行程'
+
+  return (
+    <TooltipProvider delay={300}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="outline"
+              className="aria-disabled:opacity-50"
+              aria-label={`${label}（${description}）`}
+              // Stays focusable so that the reason can be read.
+              focusableWhenDisabled
+              disabled={isExporting || count === 0}
+              onClick={onClick}
+            />
+          }
+        >
+          <DownloadIcon />
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{description}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }

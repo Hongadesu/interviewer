@@ -46,7 +46,7 @@ export function AgendaChart({
               <li key={date}>
                 <AgendaColumn
                   label={index === 0 ? '今天' : formatWeekday(day)}
-                  dateText={formatMonthDay(day)}
+                  day={day}
                   items={items}
                   scale={scale}
                   to={getDayLink(date)}
@@ -75,13 +75,14 @@ export function AgendaChart({
 
 interface AgendaColumnProps {
   label: string
-  dateText?: string
+  /** Omitted for the column of passed events. */
+  day?: Date
   items: AgendaItem[]
   scale: number
   to: To
 }
 
-function AgendaColumn({ label, dateText, items, scale, to }: AgendaColumnProps): React.JSX.Element {
+function AgendaColumn({ label, day, items, scale, to }: AgendaColumnProps): React.JSX.Element {
   const typeCounts = EVENT_TYPES.map((type) => ({
     type,
     count: items.filter(({ event }) => event.type === type).length
@@ -102,7 +103,7 @@ function AgendaColumn({ label, dateText, items, scale, to }: AgendaColumnProps):
         render={
           <Link
             to={to}
-            className="flex flex-col items-center rounded-md pb-1 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="@container flex flex-col items-center rounded-md pb-1 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         }
       >
@@ -132,7 +133,12 @@ function AgendaColumn({ label, dateText, items, scale, to }: AgendaColumnProps):
           )}
         </span>
         <span className="mt-1 text-xs">{label}</span>
-        <span className="h-4 text-xs text-muted-foreground tabular-nums">{dateText}</span>
+        <span aria-hidden className="h-4 text-xs text-muted-foreground tabular-nums">
+          {/* Only the day fits when the window is zoomed in. */}
+          {day && <span className="@max-[2.25rem]:hidden">{day.getMonth() + 1}/</span>}
+          {day?.getDate()}
+        </span>
+        {day && <span className="sr-only">{formatMonthDay(day)}</span>}
         <span className="sr-only">{summary}</span>
         <span className="mt-0.5 flex h-3 gap-px">
           {typeCounts.map(({ type }) => (

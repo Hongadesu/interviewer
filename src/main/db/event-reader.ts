@@ -6,6 +6,7 @@ import type {
   InterviewFormat,
   InterviewResult
 } from '@shared/events'
+import type { IcsEvent } from '@shared/ics'
 import type { Db } from '.'
 
 const SUMMARY_COLUMNS = `
@@ -43,6 +44,11 @@ interface SummaryRow {
   location: string | null
 }
 
+interface ExportRow extends SummaryRow {
+  createdAt: string
+  applicationUrl: string
+}
+
 interface DetailRow extends SummaryRow {
   interviewers: string
   preparationNotes: string
@@ -53,6 +59,8 @@ export interface EventReader {
   list: () => EventSummary[]
   listByApplication: (applicationId: number) => EventDetail[]
   get: (id: number) => EventDetail | undefined
+  /** Skips ids that do not exist. */
+  listForExport: (ids: number[]) => IcsEvent[]
 }
 
 export function createEventReader(db: Db): EventReader {
@@ -66,6 +74,11 @@ export function createEventReader(db: Db): EventReader {
   const selectOne = db.prepare<[number], DetailRow>(
     `SELECT ${DETAIL_COLUMNS} FROM ${SOURCE} WHERE events.id = ?`
   )
+  const selectForExport = db.prepare<[string], ExportRow>(
+    `SELECT ${SUMMARY_COLUMNS}, events.created_at AS createdAt, applications.url AS applicationUrl
+     FROM ${SOURCE} WHERE events.id IN (SELECT value FROM json_each(?))
+     ORDER BY events.starts_at, events.id`
+  )
 
   return {
     list: () => selectAll.all().map(toSummary),
@@ -73,7 +86,13 @@ export function createEventReader(db: Db): EventReader {
     get: (id) => {
       const row = selectOne.get(id)
       return row && toDetail(row)
-    }
+    },
+    listForExport: (ids) =>
+      selectForExport.all(JSON.stringify(ids)).map(({ createdAt, applicationUrl, ...row }) => ({
+        ...toSummary(row),
+        createdAt,
+        applicationUrl
+      }))
   }
 }
 

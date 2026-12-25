@@ -1,11 +1,17 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApplicationDetail, ApplicationSummary } from '@shared/applications'
 import type { EventDetail } from '@shared/events'
 import { IPC, type IpcChannel, type IpcResult } from '@shared/ipc'
 import { openDatabase, type Db } from './db'
 import { createApplicationsRepository } from './db/applications'
+import { createBackupRepository } from './db/backup'
 import { createEventsRepository } from './db/events'
+import { createFileTransfer, type FileDialogs } from './file-transfer'
 import { registerIpc } from './ipc'
+import { createRestorePoints } from './restore-points'
 
 type Handler = (event: unknown, ...args: unknown[]) => IpcResult<unknown>
 
@@ -18,9 +24,21 @@ function invoke(channel: IpcChannel, ...args: unknown[]): IpcResult<unknown> {
   return (handlers.get(channel) as Handler)({}, ...args)
 }
 
-function register(db: Db): void {
+function register(db: Db, folder = '', dialogs: Partial<FileDialogs> = {}): void {
   const applications = createApplicationsRepository(db)
-  registerIpc({ applications, events: createEventsRepository(db, applications) })
+  const events = createEventsRepository(db, applications)
+  const files = createFileTransfer({
+    events,
+    backup: createBackupRepository(db, applications),
+    restorePoints: createRestorePoints(folder),
+    dialogs: {
+      chooseSavePath: async () => null,
+      chooseFile: async () => null,
+      openFolder: async () => undefined,
+      ...dialogs
+    }
+  })
+  registerIpc({ applications, events, files })
 }
 
 describe('applications IPC', () => {
@@ -211,4 +229,69 @@ describe('events IPC', () => {
     })
     expect(list()).toMatchObject([{ type: 'interview', completedAt: null, result: null }])
   })
+})
+
+describe('files IPC', () => {
+  let db: Db
+  let folder: string
+
+  beforeEach(() => {
+    db = openDatabase(':memory:')
+    folder = mkdtempSync(join(tmpdir(), 'interviewer-ipc-'))
+    const path = join(folder, 'file')
+    register(db, join(folder, 'backups'), {
+      chooseSavePath: async () => path,
+      chooseFile: async () => path
+    })
+    invoke(IPC.applicationsCreate, { company: 'Acme', title: 'Engineer', stage: 'applied' })
+  })
+  afterEach(() => {
+    db.close()
+    rmSync(folder, { recursive: true })
+  })
+
+  it('given an exported backup, when the data changes and the backup is restored, then the earlier data returns', async () => {
+    expect(await invoke(IPC.backupExport)).toEqual({ ok: true, data: true })
+    invoke(IPC.applicationsRemove, 1)
+    invoke(IPC.applicationsCreate, { company: 'Globex', title: 'Designer', stage: 'saved' })
+
+    expect(await invoke(IPC.backupChoose)).toMatchObject({
+      ok: true,
+      data: { backup: { applications: 1 }, current: { applications: 1 } }
+    })
+    expect(invoke(IPC.backupRestore)).toMatchObject({ ok: true })
+
+    expect(invoke(IPC.applicationsList)).toMatchObject({ data: [{ company: 'Acme' }] })
+    expect(invoke(IPC.backupHasRestorePoint)).toEqual({ ok: true, data: true })
+    expect(await invoke(IPC.backupOpenRestorePoints)).toMatchObject({ ok: true })
+  })
+
+  it('should return the reason when the chosen file cannot be used', async () => {
+    writeFileSync(join(folder, 'file'), '{}')
+    expect(await invoke(IPC.backupChoose)).toEqual({
+      ok: false,
+      message: '這不是 Interviewer 的備份檔'
+    })
+  })
+
+  it('given an upcoming deadline, when it is exported, then a calendar file is written', async () => {
+    invoke(IPC.eventsCreate, {
+      applicationId: 1,
+      type: 'deadline',
+      schedule: { isAllDay: true, startsAt: '2999-12-31', endsAt: null, timeZone: null }
+    })
+
+    expect(await invoke(IPC.eventsExport, [1])).toEqual({ ok: true, data: 1 })
+    expect(readFileSync(join(folder, 'file'), 'utf8')).toContain('DTSTART;VALUE=DATE:29991231')
+  })
+
+  it.each([[undefined], ['1'], [['1']], [[0]]])(
+    'should reject the export when the ids are %j',
+    async (ids) => {
+      expect(await invoke(IPC.eventsExport, ids)).toEqual({
+        ok: false,
+        message: '資料格式不正確'
+      })
+    }
+  )
 })

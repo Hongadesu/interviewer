@@ -73,6 +73,20 @@ export const Conflicts: Story = { args: { agenda: STATES.conflicts } }
 
 export const AcrossMonths: Story = { args: { agenda: STATES.acrossMonths } }
 
+/** The width of the chart when the window is zoomed in to 200%. */
+export const Narrow: Story = {
+  render: (args) => (
+    <div className="w-58">
+      <AgendaChart {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole('link')
+    for (const link of links) await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth)
+    await expect(links[1]).toHaveAccessibleName(/^今天 12\/24/)
+  }
+}
+
 export const Dark: Story = {
   globals: { theme: 'dark' },
   render: (args) => (

@@ -22,7 +22,8 @@ const meta = {
     onComplete: fn(),
     onReopen: fn(),
     onCancel: fn(),
-    onDelete: fn()
+    onDelete: fn(),
+    onExport: fn()
   },
   decorators: [
     (Story) => (
@@ -65,6 +66,29 @@ export const UpcomingInterview: Story = {
   }
 }
 
+export const ExportToCalendar: Story = {
+  play: async ({ args, canvasElement }) => {
+    await openMenu(canvasElement)
+    await waitFor(() =>
+      expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement)
+    )
+    screen.getByRole('menuitem', { name: '匯出到行事曆' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await expect(args.onExport).toHaveBeenCalledOnce()
+  }
+}
+
+export const MenuOpenDark: Story = {
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    await openMenu(canvasElement)
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: '匯出到行事曆' })).toBeVisible()
+    )
+  }
+}
+
 export const RequiredFieldsOnly: Story = { args: { event: buildEventDetail() } }
 
 export const InterviewInProgress: Story = {
@@ -88,6 +112,7 @@ export const CompletedInterview: Story = {
   args: { event: APPLICATION_EVENTS[0] },
   play: async ({ args, canvasElement }) => {
     await openMenu(canvasElement)
+    await expect(screen.queryByRole('menuitem', { name: '匯出到行事曆' })).not.toBeInTheDocument()
     await chooseMenuItem('恢復為未完成')
     await expect(args.onReopen).toHaveBeenCalledOnce()
   }

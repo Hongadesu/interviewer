@@ -68,7 +68,8 @@ describe('applications api', () => {
           stored = stored.filter((item) => item.id !== id)
         })
       },
-      events: createFakeApi().events
+      events: createFakeApi().events,
+      backup: createFakeApi().backup
     }
     store = createStore()
     await store.dispatch(api.endpoints.getApplications.initiate())

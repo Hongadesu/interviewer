@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { ApplicationDetailPanel } from '@/features/applications/application-detail-panel'
 import { CreateApplication } from '@/features/applications/create-application'
 import { cn } from '@/lib/utils'
+import { MAIN_ID } from './focus-main'
 
 export interface LayoutContext {
   onCreate: () => void
@@ -17,6 +18,7 @@ const links = [
   { to: '/', label: '今天' },
   { to: '/board', label: '看板' },
   { to: '/calendar', label: '行事曆' },
+  { to: '/settings', label: '設定' },
   { to: '/about', label: '關於' }
 ]
 
@@ -76,7 +78,7 @@ export function RootLayout(): React.JSX.Element {
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </Button>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main id={MAIN_ID} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
         <Outlet context={context} />
       </main>
       <ApplicationDetailPanel />

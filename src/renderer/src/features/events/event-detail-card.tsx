@@ -1,5 +1,6 @@
 import {
   BanIcon,
+  CalendarArrowDownIcon,
   CheckIcon,
   EllipsisIcon,
   ExternalLinkIcon,
@@ -49,6 +50,8 @@ export interface EventDetailCardProps {
   onReopen: () => void
   onCancel: () => void
   onDelete: () => void
+  /** Offered only while the event is upcoming. */
+  onExport?: () => void
 }
 
 export function EventDetailCard(props: EventDetailCardProps): React.JSX.Element {
@@ -138,7 +141,8 @@ function Actions({
   onComplete,
   onReopen,
   onCancel,
-  onDelete
+  onDelete,
+  onExport
 }: EventDetailCardProps): React.JSX.Element {
   const { type, schedule } = event
   const status = getEventStatus(event, now)
@@ -181,6 +185,12 @@ function Actions({
             <DropdownMenuItem disabled={!canFinish} onClick={finish.onClick}>
               <CheckIcon />
               {finish.label}
+            </DropdownMenuItem>
+          )}
+          {onExport && status === 'upcoming' && (
+            <DropdownMenuItem onClick={onExport}>
+              <CalendarArrowDownIcon />
+              匯出到行事曆
             </DropdownMenuItem>
           )}
           {isFinished ? (
