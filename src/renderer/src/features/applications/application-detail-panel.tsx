@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApplicationDetail, ApplicationFields } from '@shared/applications'
+import { getGuidance } from '@shared/guidance'
 import {
   useGetApplicationQuery,
   useGetApplicationsQuery,
@@ -8,7 +9,10 @@ import {
 import { CreateEvent } from '@/features/events/create-event'
 import { suggestStart, type EventFormDefaults } from '@/features/events/event-form-values'
 import { OpenedEvent } from '@/features/events/opened-event'
+import { DetailGuidance } from '@/features/guidance/detail-guidance'
+import { useGuidanceActions } from '@/features/guidance/use-guidance-actions'
 import { getErrorMessage } from '@/lib/error-message'
+import { useFocusFallback } from '@/lib/use-focus-fallback'
 import { useLastValue } from '@/lib/use-last-value'
 import { useNow } from '@/lib/use-now'
 import { ApplicationDetailForm } from './application-detail-form'
@@ -116,6 +120,13 @@ function PanelContent({
   const eventRef = useRef<HTMLDivElement>(null)
   const shouldRevealEvent = useRef(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const guidanceRef = useRef<HTMLDivElement>(null)
+  const restoreFocus = useFocusFallback()
+  const focusGuidance = useCallback(
+    () => restoreFocus(() => guidanceRef.current ?? panelRef.current),
+    [panelRef, restoreFocus]
+  )
+  const guidanceActions = useGuidanceActions(focusGuidance)
 
   // The timeline sits far below the event it opens.
   useEffect(() => {
@@ -143,6 +154,10 @@ function PanelContent({
   if (isEditing) return <DetailEditor application={application} {...editorProps} />
 
   const openedEvent = application.events.find((event) => event.id === openedEventId)
+  const guidance = getGuidance(application, application.events, now)
+  // The opened event already offers the same actions.
+  const isHandledBelow =
+    guidance?.reason.kind === 'event_passed' && guidance.reason.event.id === openedEvent?.id
 
   return (
     <>
@@ -150,6 +165,18 @@ function PanelContent({
         application={application}
         now={now}
         openedEventId={openedEvent?.id}
+        guidanceSection={
+          guidance && (
+            <div ref={guidanceRef} tabIndex={-1} className="outline-none">
+              <DetailGuidance
+                guidance={isHandledBelow ? { ...guidance, actions: [] } : guidance}
+                now={now}
+                isPending={guidanceActions.pendingId !== null}
+                onAction={(action) => guidanceActions.run(application, action)}
+              />
+            </div>
+          )
+        }
         eventSection={
           openedEvent && (
             <div
@@ -174,6 +201,7 @@ function PanelContent({
         onEdit={onEdit}
         onDelete={() => setIsDeleteOpen(true)}
       />
+      {guidanceActions.dialogs}
       <CreateEvent defaults={newEvent} onClose={() => setNewEvent(null)} />
       <DeleteApplication
         application={isDeleteOpen ? application : null}

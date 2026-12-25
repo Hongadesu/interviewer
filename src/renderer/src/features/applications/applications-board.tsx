@@ -1,28 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STAGES, type ApplicationSummary, type Stage } from '@shared/applications'
 import { findNextEvent, type EventSummary } from '@shared/events'
+import { ACTION_STATUSES, getGuidance, type ActionStatus, type Guidance } from '@shared/guidance'
 import { useGetEventsQuery } from '@/app/api'
 import { CreateEvent } from '@/features/events/create-event'
 import { suggestStart, type EventFormDefaults } from '@/features/events/event-form-values'
+import { useGuidanceActions } from '@/features/guidance/use-guidance-actions'
+import { useStatusFilter } from '@/features/guidance/use-status-filter'
+import { useFocusFallback } from '@/lib/use-focus-fallback'
 import { useNow } from '@/lib/use-now'
-import { useLastValue } from '@/lib/use-last-value'
 import { ApplicationCardMenu } from './application-card-menu'
 import { BoardToolbar } from './board-toolbar'
+import { CloseApplication, type ClosingRequest } from './close-application'
 import { DeleteApplication } from './delete-application'
 import { DraggableCard } from './draggable-card'
 import { DroppableColumn, type DroppableColumnProps } from './droppable-column'
-import { OutcomeDialog } from './outcome-dialog'
 import { useMoveApplication } from './use-move-application'
 
 export interface ApplicationsBoardProps {
   applications: ApplicationSummary[]
   onOpen: (id: number) => void
   onCreate: () => void
-}
-
-interface PendingClose {
-  application: ApplicationSummary
-  index?: number
 }
 
 export function ApplicationsBoard({
@@ -35,15 +33,46 @@ export function ApplicationsBoard({
   const { data: events } = useGetEventsQuery()
   const [keyword, setKeyword] = useState('')
   const [isClosedCollapsed, setIsClosedCollapsed] = useState(false)
-  const [pendingClose, setPendingClose] = useState<PendingClose | null>(null)
+  const [pendingClose, setPendingClose] = useState<ClosingRequest | null>(null)
   const [deleting, setDeleting] = useState<ApplicationSummary | null>(null)
   const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
-  const closing = useLastValue(pendingClose)
+  const toolbarRef = useRef<HTMLDivElement>(null)
   const { containerRef, focusAfterMove } = useFocusAfterMove(applications)
 
-  const isFiltering = keyword.trim() !== ''
-  const columns = useMemo(() => groupByStage(applications, keyword), [applications, keyword])
+  const [selectedStatus, setStatus] = useStatusFilter()
+  const restoreFocus = useFocusFallback()
+  const focusCard = useCallback(
+    (id: number) =>
+      restoreFocus(
+        () =>
+          findCardButton(containerRef.current, id) ??
+          // The card no longer matches the filter.
+          toolbarRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ),
+    [containerRef, restoreFocus]
+  )
+  const guidanceActions = useGuidanceActions(focusCard)
+
   const eventsByApplication = useMemo(() => groupByApplication(events), [events])
+  // Without the events, a status would be misleading.
+  const guidances = useMemo(
+    () => events && deriveGuidances(applications, eventsByApplication, now),
+    [applications, events, eventsByApplication, now]
+  )
+  const status = guidances ? selectedStatus : null
+  const isFiltering = keyword.trim() !== '' || status !== null
+  const matches = useMemo(() => filterByKeyword(applications, keyword), [applications, keyword])
+  const statusCounts = useMemo(
+    () => guidances && countStatuses(matches, guidances),
+    [matches, guidances]
+  )
+  const columns = useMemo(
+    () =>
+      groupByStage(
+        status ? matches.filter(({ id }) => guidances?.get(id)?.status === status) : matches
+      ),
+    [matches, guidances, status]
+  )
   const hasClosedMatches =
     isFiltering && columns.some(({ stage, items }) => stage === 'closed' && items.length > 0)
   const matchCount = columns.reduce((total, { items }) => total + items.length, 0)
@@ -77,12 +106,17 @@ export function ApplicationsBoard({
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <BoardToolbar
-        keyword={keyword}
-        matchCount={matchCount}
-        onKeywordChange={setKeyword}
-        onCreate={onCreate}
-      />
+      <div ref={toolbarRef}>
+        <BoardToolbar
+          keyword={keyword}
+          matchCount={matchCount}
+          status={status}
+          statusCounts={statusCounts}
+          onKeywordChange={setKeyword}
+          onStatusChange={setStatus}
+          onCreate={onCreate}
+        />
+      </div>
       {/* The offset padding keeps the drop highlight from being clipped. */}
       <div ref={containerRef} className="-m-1 flex min-h-0 flex-1 gap-3 overflow-x-auto p-1">
         {columns.map(({ stage, items }) => (
@@ -110,6 +144,9 @@ export function ApplicationsBoard({
                       ? undefined
                       : findNextEvent(eventsByApplication.get(application.id) ?? [], now)
                   }
+                  guidance={guidances?.get(application.id)}
+                  isGuidancePending={guidanceActions.pendingId === application.id}
+                  onGuidanceAction={(action) => guidanceActions.run(application, action)}
                   dropEdge={dropEdge}
                   onOpen={() => onOpen(application.id)}
                   menu={
@@ -136,31 +173,70 @@ export function ApplicationsBoard({
           />
         ))}
       </div>
-      <OutcomeDialog
-        open={pendingClose !== null}
-        company={closing?.application.company ?? ''}
-        onConfirm={(outcome) => {
-          if (!pendingClose) return
+      <CloseApplication
+        request={pendingClose}
+        onClose={() => {
+          if (pendingClose) focusCard(pendingClose.application.id)
           setPendingClose(null)
-          void move(pendingClose.application, { stage: 'closed', outcome }, pendingClose.index)
         }}
-        onCancel={() => setPendingClose(null)}
       />
+      {guidanceActions.dialogs}
       <CreateEvent defaults={newEvent} onClose={() => setNewEvent(null)} />
       <DeleteApplication application={deleting} onClose={() => setDeleting(null)} />
     </div>
   )
 }
 
-function groupByStage(
+function filterByKeyword(
   applications: ApplicationSummary[],
   keyword: string
-): { stage: Stage; items: ApplicationSummary[] }[] {
+): ApplicationSummary[] {
   const query = keyword.trim().toLowerCase()
-  const matches = applications.filter(({ company, title }) =>
+  return applications.filter(({ company, title }) =>
     [company, title].some((text) => text.toLowerCase().includes(query))
   )
-  return STAGES.map((stage) => ({ stage, items: matches.filter((item) => item.stage === stage) }))
+}
+
+function groupByStage(
+  applications: ApplicationSummary[]
+): { stage: Stage; items: ApplicationSummary[] }[] {
+  return STAGES.map((stage) => ({
+    stage,
+    items: applications.filter((item) => item.stage === stage)
+  }))
+}
+
+/** Leaves out closed applications, which have no guidance. */
+function deriveGuidances(
+  applications: ApplicationSummary[],
+  eventsByApplication: Map<number, EventSummary[]>,
+  now: Date
+): Map<number, Guidance> {
+  const guidances = new Map<number, Guidance>()
+  for (const application of applications) {
+    const guidance = getGuidance(application, eventsByApplication.get(application.id) ?? [], now)
+    if (guidance) guidances.set(application.id, guidance)
+  }
+  return guidances
+}
+
+function countStatuses(
+  applications: ApplicationSummary[],
+  guidances: Map<number, Guidance>
+): Record<ActionStatus, number> {
+  const counts = Object.fromEntries(ACTION_STATUSES.map((status) => [status, 0])) as Record<
+    ActionStatus,
+    number
+  >
+  for (const { id } of applications) {
+    const guidance = guidances.get(id)
+    if (guidance) counts[guidance.status] += 1
+  }
+  return counts
+}
+
+function findCardButton(container: HTMLElement | null, id: number): HTMLElement | null {
+  return container?.querySelector<HTMLElement>(`[data-application-id="${id}"] button`) ?? null
 }
 
 function groupByApplication(events: EventSummary[] = []): Map<number, EventSummary[]> {
@@ -183,9 +259,7 @@ function useFocusAfterMove(applications: ApplicationSummary[]): {
 
   useEffect(() => {
     if (movedId.current === null) return
-    containerRef.current
-      ?.querySelector<HTMLElement>(`[data-application-id="${movedId.current}"] button`)
-      ?.focus()
+    findCardButton(containerRef.current, movedId.current)?.focus()
     movedId.current = null
   }, [applications])
 

@@ -118,9 +118,11 @@ function assess(
   }
 }
 
-function getActionStatus({ stage, passedEvent, nextEvent, isStale }: Situation): ActionStatus {
+function getActionStatus(situation: Situation): ActionStatus {
+  const { stage, passedEvent, nextEvent, isStale } = situation
   if (passedEvent) return 'needs_action'
   if (stage === 'offer') return 'deciding'
+  if (stage !== 'saved' && hasFailed(situation)) return 'needs_action'
   if (nextEvent) return 'scheduled'
   if (stage === 'saved') return 'deciding'
   return isStale ? 'stale' : 'waiting'
@@ -217,11 +219,13 @@ function suggestForInterviewing(situation: Situation): Suggestion {
   }
 }
 
-function suggestClosingAfterFailure({
-  nextInterview,
-  lastInterview
-}: Situation): Suggestion | undefined {
-  if (nextInterview || lastInterview?.result !== 'failed') return undefined
+function hasFailed({ nextInterview, lastInterview }: Situation): boolean {
+  return !nextInterview && lastInterview?.result === 'failed'
+}
+
+function suggestClosingAfterFailure(situation: Situation): Suggestion | undefined {
+  const { lastInterview } = situation
+  if (!lastInterview || !hasFailed(situation)) return undefined
   return {
     reason: { kind: 'interview_failed', event: lastInterview },
     actions: [{ kind: 'close', suggestedOutcome: 'rejected' }]

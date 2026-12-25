@@ -181,6 +181,7 @@ export const api = createApi({
 export const {
   useGetApplicationsQuery,
   useGetApplicationQuery,
+  useLazyGetApplicationQuery,
   useCreateApplicationMutation,
   useUpdateApplicationMutation,
   useMoveApplicationMutation,

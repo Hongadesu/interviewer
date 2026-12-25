@@ -21,6 +21,13 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
     return event
   }
 
+  function recordActivity(applicationId: number): void {
+    const lastActivityAt = new Date().toISOString()
+    applications = applications.map((item) =>
+      item.id === applicationId ? { ...item, lastActivityAt } : item
+    )
+  }
+
   function storeEvents(applicationId: number, events: EventDetail[]): void {
     applications = applications.map((item) =>
       item.id === applicationId ? { ...item, events } : item
@@ -57,11 +64,13 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
       const current = find(id)
       const before = applications
       const others = applications.filter((item) => item.id !== id)
+      const movedAt = new Date().toISOString()
       const next = others.filter((item) => item.stage === stage)[index]
       applications = others.toSpliced(next ? others.indexOf(next) : others.length, 0, {
         ...current,
         stage,
         outcome,
+        ...(current.stage !== stage && { stageEnteredAt: movedAt, lastActivityAt: movedAt }),
         events: current.events.map((event) =>
           cancelEventIds.includes(event.id)
             ? { ...event, cancelledAt: new Date().toISOString() }
@@ -74,11 +83,18 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
     },
     undoMove: async (_, stageChangeId) => {
       // Only the placement is restored, so later changes to the events are kept.
-      applications = undoSnapshots.get(stageChangeId)!.map(({ id, stage, outcome }) => ({
-        ...find(id),
-        stage,
-        outcome
-      }))
+      applications = undoSnapshots.get(stageChangeId)!.map((item) => {
+        const { id, stage, outcome, stageEnteredAt, lastActivityAt } = item
+        const current = find(id)
+        const hasLaterActivity = current.lastActivityAt !== current.stageEnteredAt
+        return {
+          ...current,
+          stage,
+          outcome,
+          stageEnteredAt,
+          lastActivityAt: hasLaterActivity ? current.lastActivityAt : lastActivityAt
+        }
+      })
     },
     remove: async (id) => {
       applications = applications.filter((item) => item.id !== id)
@@ -97,6 +113,7 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
             : find(input.applicationId)
         const round = interview?.round ?? getNextRound(application.events)
         const isInterview = type === 'interview'
+        recordActivity(application.id)
         return saveEvent({
           id: nextId++,
           applicationId: application.id,
@@ -129,6 +146,7 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
       },
       recordResult: async (id, { result, review }) => {
         const event = findEvent(id)
+        recordActivity(event.applicationId)
         return saveEvent({
           ...event,
           result,
@@ -139,8 +157,11 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
           }
         })
       },
-      complete: async (id) =>
-        saveEvent({ ...findEvent(id), completedAt: new Date().toISOString() }),
+      complete: async (id) => {
+        const event = findEvent(id)
+        recordActivity(event.applicationId)
+        return saveEvent({ ...event, completedAt: new Date().toISOString() })
+      },
       cancel: async (id) => saveEvent({ ...findEvent(id), cancelledAt: new Date().toISOString() }),
       reopen: async (id) =>
         saveEvent({ ...findEvent(id), completedAt: null, cancelledAt: null, result: null }),

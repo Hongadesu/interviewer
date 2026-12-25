@@ -274,9 +274,10 @@ describe('getGuidance', () => {
 
     it('should suggest closing as rejected when the last interview failed', () => {
       const events = [recorded('failed', -1), recorded('passed', -5), event('follow_up', 2)]
-      expect(guide(recent, events, NOW).actions).toEqual([
-        { kind: 'close', suggestedOutcome: 'rejected' }
-      ])
+      expect(guide(recent, events, NOW)).toMatchObject({
+        status: 'needs_action',
+        actions: [{ kind: 'close', suggestedOutcome: 'rejected' }]
+      })
     })
 
     it.each<InterviewResult>(['passed', 'failed', 'waiting'])(
