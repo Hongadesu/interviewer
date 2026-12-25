@@ -75,6 +75,17 @@ export const Empty: Story = { args: { stage: 'offer', count: 0, children: undefi
 
 export const DropTarget: Story = { args: { isDropTarget: true } }
 
+export const Highlighted: Story = { args: { isHighlighted: true } }
+
+export const HighlightedDark: Story = {
+  args: { isHighlighted: true },
+  globals: { theme: 'dark' }
+}
+
+export const HighlightedWithoutCards: Story = {
+  args: { stage: 'offer', count: 0, children: undefined, isHighlighted: true }
+}
+
 export const ManyCards: Story = {
   args: {
     count: 20,

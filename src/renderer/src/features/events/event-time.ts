@@ -8,9 +8,19 @@ export function formatTime(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** For example `週四`. */
+export function formatWeekday(date: Date): string {
+  return `週${WEEKDAYS[date.getDay()]}`
+}
+
+/** For example `12/24`. */
+export function formatMonthDay(date: Date): string {
+  return `${date.getMonth() + 1}/${date.getDate()}`
+}
+
 /** For example `2026年12月24日（週四）`. */
 export function formatDate(date: Date): string {
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（週${WEEKDAYS[date.getDay()]}）`
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${formatWeekday(date)}）`
 }
 
 /** For example `2026年12月24日（週四）14:00–15:00`. */
@@ -41,7 +51,7 @@ export function formatRelativeStart(schedule: EventSchedule, now: Date): string 
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const startDate = toLocalDate(start)
 
-  let day = `${start.getMonth() + 1}/${start.getDate()}（週${WEEKDAYS[start.getDay()]}）`
+  let day = `${formatMonthDay(start)}（${formatWeekday(start)}）`
   if (startDate === toLocalDate(now)) day = '今天'
   else if (startDate === toLocalDate(tomorrow)) day = '明天'
   return schedule.isAllDay ? day : `${day} ${formatTime(start)}`

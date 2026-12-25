@@ -12,6 +12,8 @@ export interface BoardColumnProps {
   children?: React.ReactNode
   emptyMessage?: string
   isDropTarget?: boolean
+  /** Points out the column, for example after arriving from a chart. */
+  isHighlighted?: boolean
   isCollapsed?: boolean
   /** Omit to make the column non-collapsible. */
   onCollapsedChange?: (isCollapsed: boolean) => void
@@ -24,6 +26,7 @@ export function BoardColumn({
   children,
   emptyMessage = '尚無應徵',
   isDropTarget = false,
+  isHighlighted = false,
   isCollapsed = false,
   onCollapsedChange,
   ref
@@ -31,7 +34,8 @@ export function BoardColumn({
   const headingId = useId()
   const label = STAGE_LABELS[stage]
   const className = cn(
-    'flex h-full flex-col rounded-xl bg-muted/60 transition-[background-color,box-shadow]',
+    'flex h-full flex-col rounded-xl bg-muted/60 transition-[background-color,box-shadow] duration-300',
+    isHighlighted && 'ring-2 ring-primary',
     isDropTarget && 'bg-accent ring-2 ring-ring'
   )
 
