@@ -36,6 +36,11 @@ export const DeleteEvent: Story = {
   }
 }
 
+export const DeleteEventDark: Story = {
+  args: { removal: 'delete' },
+  globals: { theme: 'dark' }
+}
+
 export const Pending: Story = { args: { isPending: true } }
 
 export const Failed: Story = { args: { removal: 'delete', error: '無法刪除，請再試一次' } }

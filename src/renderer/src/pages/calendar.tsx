@@ -55,7 +55,8 @@ export function CalendarPage(): React.JSX.Element {
         isExporting={isExporting}
         onExport={exportable && (() => exportEvents(exportable))}
       />
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* The page scrolls instead of squeezing the days when the window is zoomed in. */}
+      <div className="flex min-h-96 flex-1 flex-col">
         {!events && error ? (
           <LoadError title="無法載入行程" message={getErrorMessage(error)!} onRetry={refetch} />
         ) : (

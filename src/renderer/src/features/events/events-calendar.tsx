@@ -158,11 +158,11 @@ const STATIC_OPTIONS = {
 
   eventClass: cn('rounded-sm', FOCUS_RING),
   eventInnerClass: 'min-w-0',
-  rowEventClass: 'mx-0.5 mb-0.5',
+  rowEventClass: 'mx-0.5 mb-1',
   columnEventClass: 'pb-px pr-px',
   columnEventInnerClass: 'h-full',
   eventContent: renderEvent,
-  rowMoreLinkClass: cn('mx-0.5 mb-0.5 rounded-sm hover:bg-muted', FOCUS_RING),
+  rowMoreLinkClass: cn('mx-0.5 mb-1 rounded-sm hover:bg-muted', FOCUS_RING),
   rowMoreLinkInnerClass: 'px-1 py-0.5 text-xs/4 text-muted-foreground',
 
   allDayHeaderClass: 'justify-end',

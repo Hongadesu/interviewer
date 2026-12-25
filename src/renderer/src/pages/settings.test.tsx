@@ -125,7 +125,8 @@ describe('restoring a backup', () => {
     await click('還原')
 
     expect(await screen.findByText('已從備份還原')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: '今天' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '今天' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
     expect((await screen.findAllByText(/Globex/)).length).toBeGreaterThan(0)
     await follow('行事曆')
     expect(await screen.findByText('Globex')).toBeInTheDocument()

@@ -178,7 +178,7 @@ describe('today overview', () => {
     const chart = await findSection('什麼時候')
     const summaries = within(chart)
       .getAllByRole('link')
-      .map((link) => parseInt(link.querySelector('.sr-only')!.textContent, 10) || 0)
+      .map((link) => parseInt([...link.querySelectorAll('.sr-only')].at(-1)!.textContent, 10) || 0)
     expect(summaries).toEqual([3, 0, 2, 0, 1, 0, 0, 0])
 
     const groups = within(getSection('行程')).getAllByRole('group')

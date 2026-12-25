@@ -120,7 +120,7 @@ export function ApplicationsBoard({
         />
       </div>
       {/* The offset padding keeps the drop highlight from being clipped. */}
-      <div ref={containerRef} className="-m-1 flex min-h-0 flex-1 gap-3 overflow-x-auto p-1">
+      <div ref={containerRef} className="-m-1 flex min-h-80 flex-1 gap-3 overflow-x-auto p-1">
         {columns.map(({ stage, items }) => (
           <DroppableColumn
             key={stage}
