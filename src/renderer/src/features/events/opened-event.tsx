@@ -10,6 +10,7 @@ import { PreviousInterviews } from './previous-interviews'
 import { RecordResult } from './record-result'
 import { RemoveEvent } from './remove-event'
 import { getRescheduleToastId } from './show-reschedule-toast'
+import { useExportEvents } from './use-export-events'
 
 export interface OpenedEventProps {
   event: EventDetail
@@ -33,6 +34,7 @@ export function OpenedEvent({
   const { data: events = [] } = useGetEventsQuery()
   const [complete, { isLoading: isCompleting }] = useCompleteEventMutation()
   const [reopen, { isLoading: isReopening }] = useReopenEventMutation()
+  const { isExporting, exportEvents } = useExportEvents()
   const [dialog, setDialog] = useState<'edit' | 'result' | EventRemoval | null>(null)
 
   function openDialog(next: typeof dialog): void {
@@ -56,13 +58,14 @@ export function OpenedEvent({
         event={event}
         now={now}
         conflicts={findConflicts(event, events)}
-        isPending={isCompleting || isReopening}
+        isPending={isCompleting || isReopening || isExporting}
         onEdit={() => openDialog('edit')}
         onRecordResult={() => openDialog('result')}
         onComplete={() => run(complete)}
         onReopen={() => run(reopen)}
         onCancel={() => openDialog('cancel')}
         onDelete={() => openDialog('delete')}
+        onExport={() => exportEvents([event])}
       />
       {event.type === 'interview' && (
         <PreviousInterviews current={event} events={applicationEvents} />
