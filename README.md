@@ -1,8 +1,8 @@
 # interviewer
 
-追蹤求職進度的桌面 app：把職缺收集到看板，記錄每筆應徵走到哪一步。資料只存在本機。
+追蹤求職進度的桌面 app：把職缺收集到看板，記錄每筆應徵走到哪一步，並安排面試與期限。資料只存在本機。
 
-技術：Electron + React 19 + TypeScript + React Router + Redux Toolkit + Tailwind CSS v4 + shadcn (Base UI) + SQLite，以 electron-vite 建置。
+技術：Electron + React 19 + TypeScript + React Router + Redux Toolkit + Tailwind CSS v4 + shadcn (Base UI) + FullCalendar + SQLite，以 electron-vite 建置。
 
 ## 開始
 
@@ -20,9 +20,17 @@ npm run dev
   - 收藏、已投遞、面試中、Offer、已結束五個階段
   - 以拖曳或卡片選單換欄與排序，移動後可短暫復原
   - 依公司或職稱搜尋
+  - 卡片顯示下一個行程
 - **應徵**
   - 任何頁面都能以 `Ctrl/Cmd + N` 新增，只需公司和職稱
-  - 詳情包含職缺描述、筆記與階段時間軸
+  - 詳情包含職缺描述、筆記，以及合併階段與行程的時間軸
+- **行程**
+  - 面試、測驗、期限、追蹤四種類型，可從卡片、詳情或行事曆新增
+  - 面試可記錄輪次、會議連結、準備筆記、結果與回顧
+  - 時間重疊時標示衝突對象，但不阻止儲存
+- **行事曆**
+  - 月與週檢視，可依類型篩選
+  - 拖曳即可改期，並可短暫復原
 
 ## 資料位置
 
@@ -63,6 +71,7 @@ src/
 
 新增一項資料操作：`shared/ipc.ts` → `main/db` → `main/ipc.ts` → `preload/index.ts` → `renderer/src/app/api.ts`。
 修改資料表：在 `main/db/migrations.ts` 陣列尾端新增一筆 SQL。
+行事曆只使用 `@fullcalendar/react` v7，不要混用 v6 的 `@fullcalendar/*` 套件。
 
 ## 新增 shadcn 元件
 
