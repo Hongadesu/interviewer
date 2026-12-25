@@ -1,11 +1,11 @@
 import type { ApplicationSummary } from '@shared/applications'
+import { daysSince } from '@shared/days-since'
 import type { EventSummary } from '@shared/events'
 import { Badge } from '@/components/ui/badge'
 import { formatRelativeStart } from '@/features/events/event-time'
 import { EventTypeIcon } from '@/features/events/event-type-icon'
 import { EVENT_TYPE_LABELS } from '@/features/events/labels'
 import { cn } from '@/lib/utils'
-import { daysSince } from './days-since'
 import { OUTCOME_LABELS } from './labels'
 
 export interface ApplicationCardProps {
