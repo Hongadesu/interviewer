@@ -21,8 +21,15 @@ export const STATUS_COUNTS: Record<ActionStatus, number> = {
   waiting: 6
 }
 
-export function buildAgenda(events: EventSummary[], now = STORY_NOW): Agenda {
-  return getToday([buildApplication()], events, now).agenda
+/** Gives every event an application of its own. */
+export function buildAgenda(
+  events: EventSummary[],
+  now = STORY_NOW,
+  stage: Stage = 'interviewing'
+): Agenda {
+  const applications = events.map(({ id, company }) => buildApplication({ id, company, stage }))
+  const ownedEvents = events.map((event) => ({ ...event, applicationId: event.id }))
+  return getToday(applications, ownedEvents, now).agenda
 }
 
 /** Schedules one hour-long event per type, back to back, `dayOffset` days from `now`. */

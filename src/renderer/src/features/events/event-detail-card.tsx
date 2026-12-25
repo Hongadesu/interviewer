@@ -29,6 +29,7 @@ import { ExpandableText } from '@/features/applications/expandable-text'
 import { formatSchedule } from './event-time'
 import { EventTypeIcon } from './event-type-icon'
 import {
+  describeConflicts,
   EVENT_STATUS_LABELS,
   EVENT_TYPE_LABELS,
   getEventTitle,
@@ -86,9 +87,7 @@ export function EventDetailCard(props: EventDetailCardProps): React.JSX.Element 
         {conflicts.length > 0 && (
           <p className="flex items-start gap-1.5 text-sm">
             <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-            <span className="min-w-0 wrap-anywhere">
-              與 {conflicts.map((item) => `${item.company} ${getEventTitle(item)}`).join('、')} 衝突
-            </span>
+            <span className="min-w-0 wrap-anywhere">{describeConflicts(conflicts)}</span>
           </p>
         )}
       </div>

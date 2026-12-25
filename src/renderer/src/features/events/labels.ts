@@ -47,3 +47,7 @@ export function getEventTitle({
   if (type !== 'interview') return title || EVENT_TYPE_LABELS[type]
   return title ? `第 ${round} 輪 · ${title}` : `第 ${round} 輪面試`
 }
+
+export function describeConflicts(conflicts: readonly EventSummary[]): string {
+  return `與 ${conflicts.map((item) => `${item.company} ${getEventTitle(item)}`).join('、')} 衝突`
+}

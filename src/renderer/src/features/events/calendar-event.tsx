@@ -9,7 +9,7 @@ import {
 import type { EventStatus, EventSummary, EventType } from '@shared/events'
 import { cn } from '@/lib/utils'
 import { EventTypeIcon } from './event-type-icon'
-import { EVENT_STATUS_LABELS, EVENT_TYPE_LABELS, getEventTitle } from './labels'
+import { describeConflicts, EVENT_STATUS_LABELS, EVENT_TYPE_LABELS, getEventTitle } from './labels'
 
 const TYPE_BORDERS: Record<EventType, string> = {
   interview: 'border-l-violet-500',
@@ -65,9 +65,7 @@ export function CalendarEvent({
   const isFinished = status === 'completed' || status === 'cancelled'
   const title = getEventTitle(event)
   const typeLabel = EVENT_TYPE_LABELS[type]
-  const conflictText =
-    conflicts.length > 0 &&
-    `與 ${conflicts.map((item) => `${item.company} ${getEventTitle(item)}`).join('、')} 衝突`
+  const conflictText = conflicts.length > 0 && describeConflicts(conflicts)
   const tooltip = [
     typeLabel,
     [startText, endText].filter(Boolean).join('–'),

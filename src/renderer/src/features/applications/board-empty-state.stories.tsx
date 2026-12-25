@@ -17,3 +17,14 @@ export const Default: Story = {
     await expect(args.onCreate).toHaveBeenCalledOnce()
   }
 }
+
+export const Dark: Story = {
+  globals: { theme: 'dark' },
+  decorators: [
+    (Story) => (
+      <div className="bg-background">
+        <Story />
+      </div>
+    )
+  ]
+}

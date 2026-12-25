@@ -18,6 +18,11 @@ export function formatMonthDay(date: Date): string {
   return `${date.getMonth() + 1}/${date.getDate()}`
 }
 
+/** For example `12/24（週四）`. */
+export function formatShortDate(date: Date): string {
+  return `${formatMonthDay(date)}（${formatWeekday(date)}）`
+}
+
 /** For example `2026年12月24日（週四）`. */
 export function formatDate(date: Date): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${formatWeekday(date)}）`
@@ -25,17 +30,21 @@ export function formatDate(date: Date): string {
 
 /** For example `2026年12月24日（週四）14:00–15:00`. */
 export function formatSchedule(schedule: EventSchedule): string {
+  return `${formatDate(new Date(getStartTime(schedule)))}${formatTimeRange(schedule)}`
+}
+
+/** For example `14:00–15:00` or `全天`. */
+export function formatTimeRange(schedule: EventSchedule): string {
   const start = new Date(getStartTime(schedule))
-  const date = formatDate(start)
-  if (schedule.isAllDay) return `${date}全天`
-  if (schedule.endsAt === null) return `${date}${formatTime(start)}`
+  if (schedule.isAllDay) return '全天'
+  if (schedule.endsAt === null) return formatTime(start)
 
   const end = new Date(schedule.endsAt)
   const days = countDays(start, end)
   let endPrefix = ''
   if (days === 1) endPrefix = '隔天 '
   else if (days > 1) endPrefix = formatDate(end)
-  return `${date}${formatTime(start)}–${endPrefix}${formatTime(end)}`
+  return `${formatTime(start)}–${endPrefix}${formatTime(end)}`
 }
 
 /** Counts calendar days, regardless of the time of day. */
@@ -51,7 +60,7 @@ export function formatRelativeStart(schedule: EventSchedule, now: Date): string 
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const startDate = toLocalDate(start)
 
-  let day = `${formatMonthDay(start)}（${formatWeekday(start)}）`
+  let day = formatShortDate(start)
   if (startDate === toLocalDate(now)) day = '今天'
   else if (startDate === toLocalDate(tomorrow)) day = '明天'
   return schedule.isAllDay ? day : `${day} ${formatTime(start)}`
