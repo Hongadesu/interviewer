@@ -135,6 +135,29 @@ export const SeveralActions: Story = {
   }
 }
 
+export const MisplacedEvent: Story = {
+  args: GUIDANCE_EXAMPLES.assessmentWhileSaved,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('測驗「線上測驗」應在「面試階段」')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: '下一步：XX科技' }))
+    const items = await screen.findAllByRole('menuitem')
+    await expect(items.map((item) => item.textContent)).toEqual(['移到「面試階段」', '取消行程'])
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+  }
+}
+
+export const MisplacedEventAfterClosing: Story = {
+  args: GUIDANCE_EXAMPLES.interviewAfterClosing,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('無回音')).toBeVisible()
+    await expect(canvas.getByText('第 1 輪面試應在「面試階段」')).toBeVisible()
+    await expect(canvas.queryByText('已排程')).not.toBeInTheDocument()
+  }
+}
+
 export const OfferDeadline: Story = {
   args: GUIDANCE_EXAMPLES.offerDeadline,
   play: async ({ canvasElement }) => {

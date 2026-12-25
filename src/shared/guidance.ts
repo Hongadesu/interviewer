@@ -1,6 +1,12 @@
 import type { ApplicationSummary, Outcome, Stage } from './applications'
 import { daysSince } from './days-since'
-import { getEventStatus, getStartTime, type EventSummary, type EventType } from './events'
+import {
+  getEventStatus,
+  getStartTime,
+  hasDuration,
+  type EventSummary,
+  type EventType
+} from './events'
 
 export const ACTION_STATUSES = [
   'needs_action',
@@ -21,7 +27,9 @@ export type GuidanceReason =
   | { kind: 'offer_without_deadline' }
   | { kind: 'offer_deadline'; event: EventSummary }
   | { kind: 'offer_deadline_completed' }
-  /** The application has interviews but has not reached the interviewing stage. */
+  /** An upcoming event does not belong in the current stage. */
+  | { kind: 'event_outside_stage'; event: EventSummary }
+  /** The application has interview results but has not reached the interviewing stage. */
   | { kind: 'interview_before_stage'; event: EventSummary }
   | { kind: 'event_upcoming'; event: EventSummary }
   | { kind: 'interview_passed'; event: EventSummary }
@@ -37,7 +45,8 @@ export type GuidanceAction =
   | { kind: 'close'; suggestedOutcome?: Outcome }
 
 export interface Guidance {
-  status: ActionStatus
+  /** `null` for closed applications, whose turn it no longer is. */
+  status: ActionStatus | null
   reason: GuidanceReason
   /** Most relevant first; empty when there is nothing to suggest. */
   actions: GuidanceAction[]
@@ -56,6 +65,8 @@ interface Situation {
   passedEvent?: EventSummary
   nextEvent?: EventSummary
   nextInterview?: EventSummary
+  /** The earliest upcoming event that does not belong in the stage. */
+  misplacedEvent?: EventSummary
   nextDeadline?: EventSummary
   lastInterview?: EventSummary
   completedDeadlines: EventSummary[]
@@ -66,12 +77,18 @@ const WAIT_ANOTHER_WEEK: GuidanceAction = {
   type: 'follow_up',
   daysFromNow: 7
 }
+const MOVE_TO_INTERVIEWING: GuidanceAction = { kind: 'move', stage: 'interviewing' }
 const SCHEDULE_INTERVIEW: GuidanceAction = { kind: 'create_event', type: 'interview' }
 const CLOSE_AS_GHOSTED: GuidanceAction = { kind: 'close', suggestedOutcome: 'ghosted' }
 
+/** Interviews and assessments belong in the interviewing stage; other events fit anywhere. */
+function fitsStage(type: EventType, stage: Stage): boolean {
+  return stage === 'interviewing' || !hasDuration(type)
+}
+
 /**
  * Derives whose turn it is and what the user could do next.
- * Expects every event of the application; returns `null` for closed applications.
+ * Expects every event of the application; a closed one only gets guidance for misplaced events.
  */
 export function getGuidance(
   application: GuidedApplication,
@@ -79,9 +96,12 @@ export function getGuidance(
   now: Date
 ): Guidance | null {
   const { stage } = application
-  if (stage === 'closed') return null
-
   const daysSinceActivity = daysSince(application.lastActivityAt, now)
+  if (stage === 'closed') {
+    const event = findMisplacedEvent(sortByStart(events), stage, now)
+    return event ? { status: null, ...suggestRelocating(event), daysSinceActivity } : null
+  }
+
   const situation = assess({ ...application, stage }, events, now, daysSinceActivity)
   return { status: getActionStatus(situation), ...suggest(situation), daysSinceActivity }
 }
@@ -92,9 +112,7 @@ function assess(
   now: Date,
   daysSinceActivity: number
 ): Situation {
-  const sorted = [...events].sort(
-    (left, right) => getStartTime(left.schedule) - getStartTime(right.schedule)
-  )
+  const sorted = sortByStart(events)
   const upcoming = sorted.filter((event) => getEventStatus(event, now) === 'upcoming')
   const completed = sorted.filter((event) => getEventStatus(event, now) === 'completed')
   const lastInterview = completed.findLast(({ type }) => type === 'interview')
@@ -112,10 +130,27 @@ function assess(
     ),
     nextEvent: upcoming[0],
     nextInterview: upcoming.find(({ type }) => type === 'interview'),
+    misplacedEvent: findMisplacedEvent(sorted, stage, now),
     nextDeadline: upcoming.find(({ type }) => type === 'deadline'),
     lastInterview: isResultOutdated ? undefined : lastInterview,
     completedDeadlines: completed.filter(({ type }) => type === 'deadline')
   }
+}
+
+function sortByStart(events: readonly EventSummary[]): EventSummary[] {
+  return [...events].sort(
+    (left, right) => getStartTime(left.schedule) - getStartTime(right.schedule)
+  )
+}
+
+function findMisplacedEvent(
+  sorted: EventSummary[],
+  stage: Stage,
+  now: Date
+): EventSummary | undefined {
+  return sorted.find(
+    (event) => getEventStatus(event, now) === 'upcoming' && !fitsStage(event.type, stage)
+  )
 }
 
 function getActionStatus(situation: Situation): ActionStatus {
@@ -129,9 +164,10 @@ function getActionStatus(situation: Situation): ActionStatus {
 }
 
 function suggest(situation: Situation): Suggestion {
-  const { stage, passedEvent, nextEvent } = situation
+  const { stage, passedEvent, misplacedEvent, nextEvent } = situation
 
   if (passedEvent) return suggestHandling(passedEvent)
+  if (misplacedEvent) return suggestRelocating(misplacedEvent)
   if (stage === 'offer') return suggestForOffer(situation)
   if (stage === 'saved') {
     return {
@@ -154,6 +190,13 @@ function suggestHandling(event: EventSummary): Suggestion {
   }
 }
 
+function suggestRelocating(event: EventSummary): Suggestion {
+  return {
+    reason: { kind: 'event_outside_stage', event },
+    actions: [MOVE_TO_INTERVIEWING, { kind: 'cancel', eventId: event.id }]
+  }
+}
+
 function suggestForOffer({
   stageEnteredAt,
   nextDeadline,
@@ -173,24 +216,27 @@ function suggestForOffer({
 }
 
 function suggestForApplied(situation: Situation): Suggestion {
-  const { nextEvent, nextInterview, lastInterview, isStale } = situation
-  const moveToInterviewing: GuidanceAction = { kind: 'move', stage: 'interviewing' }
+  const { nextEvent, lastInterview, isStale } = situation
 
   const failed = suggestClosingAfterFailure(situation)
   if (failed) return failed
 
-  const interview = nextInterview ?? lastInterview
-  if (interview) {
+  if (lastInterview) {
     return {
-      reason: { kind: 'interview_before_stage', event: interview },
-      actions: [moveToInterviewing]
+      reason: { kind: 'interview_before_stage', event: lastInterview },
+      actions: [MOVE_TO_INTERVIEWING]
     }
   }
   if (nextEvent) return { reason: { kind: 'event_upcoming', event: nextEvent }, actions: [] }
   return {
     reason: { kind: 'awaiting_reply' },
     actions: isStale
-      ? [moveToInterviewing, { kind: 'move', stage: 'saved' }, CLOSE_AS_GHOSTED, WAIT_ANOTHER_WEEK]
+      ? [
+          MOVE_TO_INTERVIEWING,
+          { kind: 'move', stage: 'saved' },
+          CLOSE_AS_GHOSTED,
+          WAIT_ANOTHER_WEEK
+        ]
       : []
   }
 }

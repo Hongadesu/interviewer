@@ -57,9 +57,10 @@ export const SuggestedOutcome: Story = {
 export const KeepUpcomingEvents: Story = {
   args: { suggestedOutcome: 'rejected', upcomingEvents, now: STORY_NOW },
   play: async ({ args }) => {
-    await expect(
-      await screen.findByRole('checkbox', { name: '同時取消 2 個未來行程' })
-    ).not.toBeChecked()
+    const checkbox = await screen.findByRole('checkbox', { name: '同時取消 2 個未來行程' })
+    checkbox.focus()
+    await userEvent.keyboard(' ')
+    await expect(checkbox).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: '移到已結束' }))
     await expect(args.onConfirm).toHaveBeenCalledExactlyOnceWith('rejected', [])
   }
@@ -68,10 +69,9 @@ export const KeepUpcomingEvents: Story = {
 export const CancelUpcomingEvents: Story = {
   args: { suggestedOutcome: 'rejected', upcomingEvents, now: STORY_NOW },
   play: async ({ args }) => {
-    const checkbox = await screen.findByRole('checkbox', { name: '同時取消 2 個未來行程' })
-    checkbox.focus()
-    await userEvent.keyboard(' ')
-    await expect(checkbox).toBeChecked()
+    await expect(
+      await screen.findByRole('checkbox', { name: '同時取消 2 個未來行程' })
+    ).toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: '移到已結束' }))
     await expect(args.onConfirm).toHaveBeenCalledExactlyOnceWith('rejected', [21, 22])
   }

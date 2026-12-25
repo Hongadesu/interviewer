@@ -111,8 +111,9 @@ describe('creating an event', () => {
 
     await waitForDialogToClose('新增行程')
     await waitFor(() => expect(getCard('Globex')).toHaveTextContent('第 1 輪·明天 10:00'))
-    const column = screen.getByRole('region', { name: '面試階段' })
+    const column = screen.getByRole('region', { name: '收藏' })
     expect(column).toContainElement(getCard('Globex'))
+    expect(getCard('Globex')).toHaveTextContent('第 1 輪面試應在「面試階段」')
   })
 
   it('should keep the input when saving fails', async () => {

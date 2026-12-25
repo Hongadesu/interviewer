@@ -134,6 +134,7 @@ export function ApplicationsBoard({
             onDropApplication={dropHandlers[stage]}
             renderCard={(application, index, dropEdge) => {
               const reorder = (target: number) => () => moveToStage(application, stage, target)
+              const guidance = guidances?.get(application.id)
               return (
                 <DraggableCard
                   key={application.id}
@@ -141,10 +142,12 @@ export function ApplicationsBoard({
                   now={now}
                   nextEvent={
                     stage === 'closed'
-                      ? undefined
+                      ? guidance && 'event' in guidance.reason
+                        ? guidance.reason.event
+                        : undefined
                       : findNextEvent(eventsByApplication.get(application.id) ?? [], now)
                   }
-                  guidance={guidances?.get(application.id)}
+                  guidance={guidance}
                   isGuidancePending={guidanceActions.pendingId === application.id}
                   onGuidanceAction={(action) => guidanceActions.run(application, action)}
                   dropEdge={dropEdge}
@@ -206,7 +209,6 @@ function groupByStage(
   }))
 }
 
-/** Leaves out closed applications, which have no guidance. */
 function deriveGuidances(
   applications: ApplicationSummary[],
   eventsByApplication: Map<number, EventSummary[]>,
@@ -230,7 +232,7 @@ function countStatuses(
   >
   for (const { id } of applications) {
     const guidance = guidances.get(id)
-    if (guidance) counts[guidance.status] += 1
+    if (guidance?.status) counts[guidance.status] += 1
   }
   return counts
 }

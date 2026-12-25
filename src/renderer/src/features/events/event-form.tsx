@@ -30,7 +30,6 @@ import { focusFirstInvalidField } from '@/features/applications/validation'
 import { ApplicationPicker, type ApplicationOption } from './application-picker'
 import {
   changeStartTime,
-  getDefaultStage,
   getEndDayOffset,
   getSchedule,
   validateEvent,
@@ -139,7 +138,6 @@ export function EventForm({
           (newApplication ? (
             <NewApplicationFields
               values={newApplication}
-              defaultStage={getDefaultStage(type)}
               errors={errors}
               onChange={(patch) => change({ newApplication: { ...newApplication, ...patch } })}
               onCancel={() => change({ newApplication: null })}
@@ -156,7 +154,7 @@ export function EventForm({
                     change({ applicationId: application?.id ?? null })
                   }
                   onCreate={(company) =>
-                    change({ newApplication: { company, title: '', stage: null } })
+                    change({ newApplication: { company, title: '', stage: 'saved' } })
                   }
                 />
               )}
@@ -261,13 +259,11 @@ export function EventForm({
 
 function NewApplicationFields({
   values,
-  defaultStage,
   errors,
   onChange,
   onCancel
 }: {
   values: NewApplicationValues
-  defaultStage: NonNullable<NewApplicationValues['stage']>
   errors: EventFormErrors
   onChange: (patch: Partial<NewApplicationValues>) => void
   onCancel: () => void
@@ -304,7 +300,7 @@ function NewApplicationFields({
           {(controlProps) => (
             <Select
               items={STAGE_LABELS}
-              value={values.stage ?? defaultStage}
+              value={values.stage}
               onValueChange={(stage) => stage && onChange({ stage })}
             >
               <SelectTrigger {...controlProps} className="w-full">

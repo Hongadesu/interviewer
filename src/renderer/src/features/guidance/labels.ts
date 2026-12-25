@@ -58,8 +58,10 @@ export function describeGuidance(
       return `回覆期限：${formatRelativeStart(reason.event.schedule, now)}`
     case 'offer_deadline_completed':
       return '回覆期限已處理，可以記錄最後決定'
+    case 'event_outside_stage':
+      return `${getEventName(reason.event)}應在「${STAGE_LABELS.interviewing}」`
     case 'interview_before_stage':
-      return describeEarlyInterview(reason.event)
+      return `${getEventName(reason.event)}${reason.event.result === 'passed' ? '已通過' : '正在等結果'}`
     case 'event_upcoming':
       return `${getEventName(reason.event)}：${formatRelativeStart(reason.event.schedule, now)}`
     case 'interview_passed':
@@ -89,12 +91,6 @@ function describePassedEvent(event: EventSummary): string {
     case 'follow_up':
       return `${name}時間已過，有新進展嗎？`
   }
-}
-
-function describeEarlyInterview(event: EventSummary): string {
-  const name = getEventName(event)
-  if (event.result === 'passed') return `${name}已通過`
-  return event.result === 'waiting' ? `${name}正在等結果` : `已安排${name}`
 }
 
 function getEventName({ type, title, round }: EventSummary): string {

@@ -159,7 +159,7 @@ describe('guidance on the board', () => {
   })
 
   it('should move the card when a stage is suggested', async () => {
-    renderApp([buildAcme('applied', 1, [buildInterview(1)])])
+    renderApp([buildAcme('applied', 1, [buildInterview(-1, 'passed')])])
     await user.click(await screen.findByRole('button', { name: '移到「面試階段」：Acme' }))
     await waitFor(() => expect(getColumn('面試階段')).toContainElement(getCard()))
     expect(await screen.findByRole('button', { name: '復原' })).toBeInTheDocument()
@@ -253,7 +253,8 @@ describe('closing an application', () => {
     await user.click(await screen.findByRole('menuitem', { name: '已結束' }))
     await user.click(await screen.findByRole('radio', { name: '主動放棄' }))
     const checkbox = screen.getByRole('checkbox', { name: '同時取消 1 個未來行程' })
-    if (shouldCancel) await user.click(checkbox)
+    expect(checkbox).toBeChecked()
+    if (!shouldCancel) await user.click(checkbox)
     await user.click(screen.getByRole('button', { name: '移到已結束' }))
     await waitForDialogToClose()
 
@@ -271,6 +272,71 @@ describe('closing an application', () => {
     expect(await screen.findByText('Disk failure')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '未錄取' })).toBeChecked()
     expect(getColumn('面試階段')).toContainElement(getCard())
+  })
+})
+
+describe('events outside their stage', () => {
+  const closed = { outcome: 'ghosted' as const }
+
+  it('should remind about each interview and assessment when moved back to saved', async () => {
+    const assessment = { ...buildInterview(2), id: 12, type: 'assessment' as const, round: null }
+    renderApp([buildAcme('interviewing', 2, [buildInterview(1), assessment])])
+    await user.click(await screen.findByRole('button', { name: 'Acme 的操作' }))
+    await user.click(await screen.findByRole('menuitem', { name: '收藏' }))
+    await waitFor(() => expect(getCard()).toHaveTextContent('第 1 輪面試應在「面試階段」'))
+
+    for (const next of ['測驗', null]) {
+      await chooseNextStep('取消行程')
+      const confirmation = await screen.findByRole('alertdialog')
+      await user.click(within(confirmation).getByRole('button', { name: '取消行程' }))
+      await waitFor(() => {
+        if (next) expect(getCard()).toHaveTextContent(`${next}應在「面試階段」`)
+        else expect(getCard()).not.toHaveTextContent('應在「面試階段」')
+      })
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    }
+    expect(getColumn('收藏')).toContainElement(getCard())
+  })
+
+  it('should keep reminding after the application is moved from closed to saved', async () => {
+    renderApp([{ ...buildAcme('closed', 1, [buildInterview(1)]), ...closed }])
+    await waitFor(() => expect(getCard()).toHaveTextContent('應在「面試階段」'))
+    await user.click(screen.getByRole('button', { name: 'Acme 的操作' }))
+    await user.click(await screen.findByRole('menuitem', { name: '收藏' }))
+    await waitFor(() => expect(getColumn('收藏')).toContainElement(getCard()))
+    expect(getCard()).toHaveTextContent('應在「面試階段」')
+  })
+
+  it('should remind without a status when an interview is added to a closed application', async () => {
+    renderApp([{ ...buildAcme('closed', 1), ...closed }])
+    await user.click(await screen.findByRole('button', { name: 'Acme 的操作' }))
+    await user.click(await screen.findByRole('menuitem', { name: '新增行程' }))
+    const form = await screen.findByRole('dialog', { name: '新增行程' })
+    await user.click(within(form).getByRole('button', { name: '新增' }))
+    await waitForDialogToClose()
+
+    await waitFor(() => expect(getCard()).toHaveTextContent('第 1 輪·明天 10:00'))
+    expect(getCard()).toHaveTextContent('第 1 輪面試應在「面試階段」')
+    expect(getCard()).not.toHaveTextContent('已排程')
+    expect(screen.getByRole('button', { name: '已排程 0' })).toBeInTheDocument()
+
+    await chooseNextStep('移到「面試階段」')
+    await waitFor(() => expect(getColumn('面試階段')).toContainElement(getCard()))
+    await waitFor(() => expect(getCard()).not.toHaveTextContent('應在「面試階段」'))
+    expect(getCard()).toHaveTextContent('已排程')
+  })
+
+  it('should move a closed application when the reminder is used in the detail', async () => {
+    renderApp(
+      [{ ...buildAcme('closed', 1, [buildInterview(1)]), ...closed }],
+      '/?application=1&event=11'
+    )
+    const status = await screen.findByRole('region', { name: '目前狀態' })
+    expect(within(status).getByRole('button', { name: '取消行程' })).toBeInTheDocument()
+    await user.click(within(status).getByRole('button', { name: '移到「面試階段」' }))
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: '目前狀態' })).toHaveTextContent('已排程')
+    )
   })
 })
 

@@ -15,7 +15,7 @@ export interface ApplicationCardProps {
   application: ApplicationSummary
   now: Date
   nextEvent?: EventSummary
-  /** Omit while it is unknown, or when the application is closed. */
+  /** Omit while it is unknown, or when a closed application needs no attention. */
   guidance?: Guidance
   isGuidancePending?: boolean
   onGuidanceAction?: (action: GuidanceAction) => void
@@ -79,7 +79,7 @@ export function ApplicationCard({
       </div>
       {nextEvent && !isNextEventRepeated && <NextEvent event={nextEvent} now={now} />}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {guidance && <ActionStatusBadge status={guidance.status} />}
+        {guidance?.status && <ActionStatusBadge status={guidance.status} />}
         {outcome && <Badge variant="secondary">{OUTCOME_LABELS[outcome]}</Badge>}
         <span>{describeDays(daysSince(stageEnteredAt, now), outcome !== null)}</span>
       </div>

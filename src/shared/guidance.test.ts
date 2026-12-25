@@ -69,8 +69,70 @@ const waitAnotherWeek = { kind: 'create_event', type: 'follow_up', daysFromNow: 
 const closeAsGhosted = { kind: 'close', suggestedOutcome: 'ghosted' }
 
 describe('getGuidance', () => {
-  it('should not return guidance when the application is closed', () => {
-    expect(getGuidance(application('closed'), [event('interview', -1)], NOW)).toBeNull()
+  it('should not return guidance when a closed application has no misplaced event', () => {
+    const cancelledAt = daysFromNow(-1).toISOString()
+    const events = [
+      event('interview', -1),
+      event('deadline', 1),
+      event('follow_up', 1),
+      event('assessment', 1, { cancelledAt })
+    ]
+    expect(getGuidance(application('closed'), events, NOW)).toBeNull()
+  })
+
+  describe('events outside their stage', () => {
+    const otherStages = ['saved', 'applied', 'offer', 'closed'] as const
+
+    it.each(
+      otherStages.flatMap((stage) => [
+        [stage, 'interview'] as const,
+        [stage, 'assessment'] as const
+      ])
+    )(
+      'given the %s stage, when an %s is upcoming, then moving or cancelling is suggested',
+      (stage, type) => {
+        const misplaced = event(type, 1)
+        expect(guide(application(stage), [event('deadline', 0), misplaced], NOW)).toMatchObject({
+          reason: { kind: 'event_outside_stage', event: misplaced },
+          actions: [move('interviewing'), { kind: 'cancel', eventId: misplaced.id }]
+        })
+      }
+    )
+
+    it.each<[Stage, EventType]>([
+      ...otherStages.flatMap((stage): [Stage, EventType][] => [
+        [stage, 'deadline'],
+        [stage, 'follow_up']
+      ]),
+      ['interviewing', 'interview'],
+      ['interviewing', 'assessment']
+    ])('given the %s stage, when a %s is upcoming, then it is not reported', (stage, type) => {
+      const guidance = getGuidance(application(stage), [event(type, 1)], NOW)
+      expect(guidance?.reason.kind).not.toBe('event_outside_stage')
+    })
+
+    it.each<[Stage, Guidance['status']]>([
+      ['saved', 'scheduled'],
+      ['applied', 'scheduled'],
+      ['offer', 'deciding'],
+      ['closed', null]
+    ])('given the %s stage, when an event is misplaced, then the status is %s', (stage, status) => {
+      expect(guide(application(stage), [event('interview', 1)], NOW).status).toBe(status)
+    })
+
+    it('should report the earliest event when several are misplaced', () => {
+      const earliest = event('assessment', 1)
+      const events = [event('interview', 3), earliest]
+      expect(guide(application('saved'), events, NOW).reason).toEqual({
+        kind: 'event_outside_stage',
+        event: earliest
+      })
+    })
+
+    it('should suggest handling a passed event first when another one is misplaced', () => {
+      const events = [event('interview', 1), event('interview', -1)]
+      expect(guide(application('saved'), events, NOW).reason.kind).toBe('event_passed')
+    })
   })
 
   describe('status', () => {
@@ -181,7 +243,7 @@ describe('getGuidance', () => {
   describe('saved', () => {
     it.each([
       ['no events', []],
-      ['an upcoming interview', [event('interview', 1)]],
+      ['an upcoming deadline', [event('deadline', 1)]],
       ['a failed interview', [recorded('failed')]]
     ])('given %s, when derived, then no stage change is suggested', (_, events) => {
       const saved = application('saved', { entered: -10, activity: -1 })
@@ -191,7 +253,6 @@ describe('getGuidance', () => {
 
   describe('applied', () => {
     it.each([
-      ['an upcoming interview', event('interview', 1)],
       ['a passed interview', recorded('passed')],
       ['an interview awaiting its result', recorded('waiting')]
     ])('given %s, when derived, then moving to interviewing is suggested', (_, interview) => {

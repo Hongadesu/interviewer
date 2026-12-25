@@ -21,8 +21,7 @@ export type OpenStage = Exclude<Stage, 'closed'>
 export interface NewApplicationValues {
   company: string
   title: string
-  /** `null` follows the default for the event type. */
-  stage: OpenStage | null
+  stage: OpenStage
 }
 
 export interface EventFormValues {
@@ -120,10 +119,6 @@ export function toFormValues(event: EventDetail): EventFormValues {
   }
 }
 
-export function getDefaultStage(type: EventType): OpenStage {
-  return type === 'interview' ? 'interviewing' : 'saved'
-}
-
 /** Moves the end together with the start to keep the duration. */
 export function changeStartTime(
   { startTime, endTime }: Pick<EventFormValues, 'startTime' | 'endTime'>,
@@ -196,7 +191,7 @@ export function toCreateInput(values: EventFormValues): CreateEventInput {
     newApplication: {
       company: newApplication.company.trim(),
       title: newApplication.title.trim(),
-      stage: newApplication.stage ?? getDefaultStage(type)
+      stage: newApplication.stage
     }
   }
 }

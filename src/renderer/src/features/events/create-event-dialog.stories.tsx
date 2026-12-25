@@ -176,7 +176,7 @@ export const NewApplication: Story = {
     await userEvent.keyboard('工程師{Enter}')
     await expect(args.onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        newApplication: { company: '新創公司', title: '工程師', stage: 'interviewing' }
+        newApplication: { company: '新創公司', title: '工程師', stage: 'saved' }
       })
     )
   }

@@ -97,7 +97,7 @@ describe('validateEvent', () => {
     ['no application is chosen', { applicationId: null }, ['application']],
     [
       'a new application is incomplete',
-      { newApplication: { company: ' ', title: '', stage: null } },
+      { newApplication: { company: ' ', title: '', stage: 'saved' } },
       ['company', 'jobTitle']
     ],
     ['the date is missing', { date: '' }, ['date']],
@@ -131,20 +131,14 @@ describe('toCreateInput', () => {
     expect(input).not.toHaveProperty('interview')
   })
 
-  it.each([
-    ['interview', 'interviewing'],
-    ['deadline', 'saved']
-  ] as const)(
-    'given a new application, when the type is %s, then its stage defaults to %s',
-    (type, stage) => {
-      const newApplication = { company: ' Globex ', title: 'Designer', stage: null }
-      const input = toCreateInput(build({ type, newApplication }))
-      expect(input).toMatchObject({
-        newApplication: { company: 'Globex', title: 'Designer', stage }
-      })
-      expect(input).not.toHaveProperty('applicationId')
-    }
-  )
+  it('should include the new application instead of an existing one when both are given', () => {
+    const newApplication = { company: ' Globex ', title: 'Designer', stage: 'applied' as const }
+    const input = toCreateInput(build({ newApplication }))
+    expect(input).toMatchObject({
+      newApplication: { company: 'Globex', title: 'Designer', stage: 'applied' }
+    })
+    expect(input).not.toHaveProperty('applicationId')
+  })
 })
 
 describe('toUpdateInput', () => {

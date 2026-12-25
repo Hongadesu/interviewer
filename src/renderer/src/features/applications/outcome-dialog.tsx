@@ -61,7 +61,7 @@ function OutcomeForm({
   onCancel
 }: Omit<OutcomeDialogProps, 'open' | 'company'>): React.JSX.Element {
   const [outcome, setOutcome] = useState<Outcome | null>(suggestedOutcome ?? null)
-  const [shouldCancelEvents, setShouldCancelEvents] = useState(false)
+  const [shouldCancelEvents, setShouldCancelEvents] = useState(true)
 
   function handleConfirm(): void {
     if (!outcome) return

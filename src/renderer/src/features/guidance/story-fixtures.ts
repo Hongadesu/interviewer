@@ -11,19 +11,20 @@ export interface GuidanceExample {
 }
 
 function example(
-  stage: Exclude<Stage, 'closed'>,
+  stage: Stage,
   daysSinceActivity: number,
   event?: Partial<EventSummary>
 ): GuidanceExample {
   const enteredAt = new Date(2026, 11, 24 - daysSinceActivity, 9)
   const application = buildApplication({
     stage,
+    outcome: stage === 'closed' ? 'ghosted' : null,
     stageEnteredAt: enteredAt.toISOString(),
     lastActivityAt: new Date(enteredAt.getTime() + 60_000).toISOString()
   })
   const events = event ? [buildEvent(event)] : []
   const guidance = getGuidance(application, events, STORY_NOW)!
-  const isUpcoming = guidance.status === 'scheduled' || guidance.status === 'deciding'
+  const isUpcoming = [null, 'scheduled', 'deciding'].includes(guidance.status)
   return { application, guidance, nextEvent: isUpcoming ? events[0] : undefined }
 }
 
@@ -35,6 +36,8 @@ function interviewed(result: EventSummary['result'], day: number): Partial<Event
     result
   }
 }
+
+const upcoming: Partial<EventSummary> = { schedule: between([12, 28, 14], [12, 28, 15]) }
 
 export const GUIDANCE_EXAMPLES = {
   interviewEnded: example('interviewing', 3, {
@@ -51,7 +54,11 @@ export const GUIDANCE_EXAMPLES = {
   interviewPassed: example('interviewing', 3, interviewed('passed', 22)),
   offerWithoutDeadline: example('offer', 0),
   offerDeadline: example('offer', 2, { type: 'deadline', schedule: allDay('2026-12-31') }),
-  interviewBeforeStage: example('applied', 1, { schedule: between([12, 28, 14], [12, 28, 15]) }),
+  interviewBeforeStage: example('applied', 1, interviewed('passed', 23)),
+  interviewWhileApplied: example('applied', 1, upcoming),
+  assessmentWhileSaved: example('saved', 1, { ...upcoming, type: 'assessment', title: '線上測驗' }),
+  interviewDuringOffer: example('offer', 1, upcoming),
+  interviewAfterClosing: example('closed', 1, upcoming),
   interviewScheduled: example('interviewing', 3, {
     round: 2,
     schedule: between([12, 25, 14], [12, 25, 15])

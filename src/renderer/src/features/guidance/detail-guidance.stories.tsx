@@ -58,6 +58,23 @@ export const NoReply: Story = {
   }
 }
 
+export const MisplacedEvent: Story = {
+  args: { guidance: GUIDANCE_EXAMPLES.assessmentWhileSaved.guidance },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('button', { name: '取消行程' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: '移到「面試階段」' }))
+    await expect(args.onAction).toHaveBeenCalledExactlyOnceWith({
+      kind: 'move',
+      stage: 'interviewing'
+    })
+  }
+}
+
+export const MisplacedEventAfterClosing: Story = {
+  args: { guidance: GUIDANCE_EXAMPLES.interviewAfterClosing.guidance }
+}
+
 export const NothingToDo: Story = {
   args: { guidance: GUIDANCE_EXAMPLES.awaitingReply.guidance },
   play: async ({ canvasElement }) => {

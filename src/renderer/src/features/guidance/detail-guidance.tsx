@@ -1,3 +1,4 @@
+import { TriangleAlertIcon } from 'lucide-react'
 import type { Guidance, GuidanceAction } from '@shared/guidance'
 import { Button } from '@/components/ui/button'
 import { ActionStatusBadge } from './action-status-badge'
@@ -18,13 +19,18 @@ export function DetailGuidance({
   onAction
 }: DetailGuidanceProps): React.JSX.Element {
   const { status, reason, actions } = guidance
-  // Closing and the equal choices of a stale application must not look like the recommended step.
-  const hasPrimaryAction = status !== 'stale' && actions[0]?.kind !== 'close'
+  // Closing and equal choices must not look like the recommended step.
+  const hasPrimaryAction =
+    status !== 'stale' && reason.kind !== 'event_outside_stage' && actions[0]?.kind !== 'close'
 
   return (
     <section aria-label="目前狀態" className="flex flex-col gap-3 rounded-lg border bg-card p-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <ActionStatusBadge status={status} />
+        {status ? (
+          <ActionStatusBadge status={status} />
+        ) : (
+          <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
+        )}
         <p className="min-w-0 wrap-anywhere">{describeGuidance(guidance, now)}</p>
       </div>
       {actions.length > 0 && (
