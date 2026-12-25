@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { MoonIcon, PlusIcon, SunIcon } from 'lucide-react'
 import { NavLink, Outlet, useMatch } from 'react-router'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { selectTheme, themeToggled } from '@/app/theme-slice'
+import { saveTheme, selectTheme, themeToggled } from '@/app/theme-slice'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { ApplicationDetailPanel } from '@/features/applications/application-detail-panel'
@@ -28,6 +28,7 @@ export function RootLayout(): React.JSX.Element {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    saveTheme(theme)
   }, [theme])
 
   useEffect(() => {
