@@ -3,6 +3,7 @@ import { RootLayout } from '@/components/root-layout'
 import { AboutPage } from '@/pages/about'
 import { BoardPage } from '@/pages/board'
 import { CalendarPage } from '@/pages/calendar'
+import { SettingsPage } from '@/pages/settings'
 import { TodayPage } from '@/pages/today'
 
 export const routes: RouteObject[] = [
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
       { index: true, Component: TodayPage },
       { path: 'board', Component: BoardPage },
       { path: 'calendar', Component: CalendarPage },
+      { path: 'settings', Component: SettingsPage },
       { path: 'about', Component: AboutPage }
     ]
   }
