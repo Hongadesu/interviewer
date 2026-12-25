@@ -154,16 +154,16 @@ function Actions({
 
   return (
     <div className="flex flex-wrap gap-2">
-      {isFinishPrimary && (
-        <Button size="sm" disabled={isPending} onClick={finish.onClick}>
+      {/* One element for both labels, so that focus survives recording the result. */}
+      {(isFinishPrimary || (isInterview && status === 'completed')) && (
+        <Button
+          variant={isFinishPrimary ? 'default' : 'outline'}
+          size="sm"
+          disabled={isPending}
+          onClick={finish.onClick}
+        >
           <CheckIcon />
-          {finish.label}
-        </Button>
-      )}
-      {isInterview && status === 'completed' && (
-        <Button variant="outline" size="sm" disabled={isPending} onClick={onRecordResult}>
-          <CheckIcon />
-          更新結果
+          {isFinishPrimary ? finish.label : '更新結果'}
         </Button>
       )}
       <Button variant="outline" size="sm" disabled={isPending} onClick={onEdit}>

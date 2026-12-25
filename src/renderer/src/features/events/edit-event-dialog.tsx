@@ -19,6 +19,8 @@ export interface EditEventDialogProps extends Pick<
   now: Date
   onSubmit: (input: UpdateEventInput) => void
   onClose: () => void
+  /** Dialogs stacked on top of this one. */
+  children?: React.ReactNode
 }
 
 export function EditEventDialog({
@@ -27,6 +29,7 @@ export function EditEventDialog({
   now,
   onSubmit,
   onClose,
+  children,
   ...formProps
 }: EditEventDialogProps): React.JSX.Element {
   const status = getEventStatus(event, now)
@@ -51,6 +54,7 @@ export function EditEventDialog({
           onCancel={onClose}
         />
       </DialogContent>
+      {children}
     </Dialog>
   )
 }

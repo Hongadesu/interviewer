@@ -39,6 +39,8 @@ export interface EventRemovalDialogProps {
   error?: string
   onConfirm: () => void
   onClose: () => void
+  /** Returns the element to focus after closing, or `true` for the previous one. */
+  finalFocus?: () => HTMLElement | true
 }
 
 export function EventRemovalDialog({
@@ -49,13 +51,14 @@ export function EventRemovalDialog({
   isPending = false,
   error,
   onConfirm,
-  onClose
+  onClose,
+  finalFocus
 }: EventRemovalDialogProps): React.JSX.Element {
   const texts = TEXTS[removal]
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{texts.title}</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">

@@ -11,6 +11,8 @@ export interface CreateEventDialogProps extends Pick<
   defaults: EventFormDefaults
   onSubmit: (input: CreateEventInput) => void
   onClose: () => void
+  /** Dialogs stacked on top of this one. */
+  children?: React.ReactNode
 }
 
 export function CreateEventDialog({
@@ -18,6 +20,7 @@ export function CreateEventDialog({
   defaults,
   onSubmit,
   onClose,
+  children,
   ...formProps
 }: CreateEventDialogProps): React.JSX.Element {
   return (
@@ -33,6 +36,7 @@ export function CreateEventDialog({
           onCancel={onClose}
         />
       </DialogContent>
+      {children}
     </Dialog>
   )
 }

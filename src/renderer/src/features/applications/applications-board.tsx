@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STAGES, type ApplicationSummary, type Stage } from '@shared/applications'
+import { findNextEvent, type EventSummary } from '@shared/events'
+import { useGetEventsQuery } from '@/app/api'
+import { CreateEvent } from '@/features/events/create-event'
+import { suggestStart, type EventFormDefaults } from '@/features/events/event-form-values'
 import { useNow } from '@/lib/use-now'
 import { useLastValue } from '@/lib/use-last-value'
 import { ApplicationCardMenu } from './application-card-menu'
@@ -28,15 +32,18 @@ export function ApplicationsBoard({
 }: ApplicationsBoardProps): React.JSX.Element {
   const now = useNow()
   const move = useMoveApplication()
+  const { data: events } = useGetEventsQuery()
   const [keyword, setKeyword] = useState('')
   const [isClosedCollapsed, setIsClosedCollapsed] = useState(false)
   const [pendingClose, setPendingClose] = useState<PendingClose | null>(null)
   const [deleting, setDeleting] = useState<ApplicationSummary | null>(null)
+  const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
   const closing = useLastValue(pendingClose)
   const { containerRef, focusAfterMove } = useFocusAfterMove(applications)
 
   const isFiltering = keyword.trim() !== ''
   const columns = useMemo(() => groupByStage(applications, keyword), [applications, keyword])
+  const eventsByApplication = useMemo(() => groupByApplication(events), [events])
   const hasClosedMatches =
     isFiltering && columns.some(({ stage, items }) => stage === 'closed' && items.length > 0)
   const matchCount = columns.reduce((total, { items }) => total + items.length, 0)
@@ -98,6 +105,11 @@ export function ApplicationsBoard({
                   key={application.id}
                   application={application}
                   now={now}
+                  nextEvent={
+                    stage === 'closed'
+                      ? undefined
+                      : findNextEvent(eventsByApplication.get(application.id) ?? [], now)
+                  }
                   dropEdge={dropEdge}
                   onOpen={() => onOpen(application.id)}
                   menu={
@@ -105,6 +117,12 @@ export function ApplicationsBoard({
                       company={application.company}
                       stage={stage}
                       onMoveToStage={(target) => moveWithMenu(application, target)}
+                      onAddEvent={() =>
+                        setNewEvent({
+                          startsAt: suggestStart(new Date()),
+                          applicationId: application.id
+                        })
+                      }
                       onDelete={() => setDeleting(application)}
                       onMoveUp={!isFiltering && index > 0 ? reorder(index - 1) : undefined}
                       onMoveDown={
@@ -128,6 +146,7 @@ export function ApplicationsBoard({
         }}
         onCancel={() => setPendingClose(null)}
       />
+      <CreateEvent defaults={newEvent} onClose={() => setNewEvent(null)} />
       <DeleteApplication application={deleting} onClose={() => setDeleting(null)} />
     </div>
   )
@@ -142,6 +161,16 @@ function groupByStage(
     [company, title].some((text) => text.toLowerCase().includes(query))
   )
   return STAGES.map((stage) => ({ stage, items: matches.filter((item) => item.stage === stage) }))
+}
+
+function groupByApplication(events: EventSummary[] = []): Map<number, EventSummary[]> {
+  const groups = new Map<number, EventSummary[]>()
+  for (const event of events) {
+    const group = groups.get(event.applicationId)
+    if (group) group.push(event)
+    else groups.set(event.applicationId, [event])
+  }
+  return groups
 }
 
 /** Moving a card remounts it in another column, which would otherwise drop keyboard focus. */

@@ -61,6 +61,11 @@ export type EventFormErrors = Partial<
   >
 >
 
+/** Suggests the next morning when no time was chosen. */
+export function suggestStart(now: Date): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10)
+}
+
 export function createFormValues({
   startsAt,
   type = 'interview',

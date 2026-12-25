@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import type { ApplicationSummary } from '@shared/applications'
-import { useDeleteApplicationMutation } from '@/app/api'
+import { useDeleteApplicationMutation, useGetEventsQuery } from '@/app/api'
 import { getErrorMessage } from '@/lib/error-message'
 import { useLastValue } from '@/lib/use-last-value'
 import { DeleteApplicationDialog } from './delete-application-dialog'
@@ -19,6 +19,7 @@ export function DeleteApplication({
   onDeleted
 }: DeleteApplicationProps): React.JSX.Element {
   const [remove, { isLoading, error, reset }] = useDeleteApplicationMutation()
+  const { data: events = [] } = useGetEventsQuery()
   const shown = useLastValue(application)
 
   async function handleConfirm(): Promise<void> {
@@ -35,6 +36,7 @@ export function DeleteApplication({
       open={application !== null}
       company={shown?.company ?? ''}
       title={shown?.title ?? ''}
+      eventCount={events.filter(({ applicationId }) => applicationId === shown?.id).length}
       isDeleting={isLoading}
       deleteError={getErrorMessage(error)}
       onConfirm={handleConfirm}

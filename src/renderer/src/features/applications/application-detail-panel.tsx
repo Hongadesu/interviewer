@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ApplicationDetail, ApplicationFields } from '@shared/applications'
 import {
   useGetApplicationQuery,
   useGetApplicationsQuery,
   useUpdateApplicationMutation
 } from '@/app/api'
+import { CreateEvent } from '@/features/events/create-event'
+import { suggestStart, type EventFormDefaults } from '@/features/events/event-form-values'
+import { OpenedEvent } from '@/features/events/opened-event'
 import { getErrorMessage } from '@/lib/error-message'
 import { useLastValue } from '@/lib/use-last-value'
 import { useNow } from '@/lib/use-now'
@@ -14,11 +17,15 @@ import { ApplicationDetailError, ApplicationDetailLoading } from './application-
 import { ApplicationDetailView } from './application-detail-view'
 import { DeleteApplication } from './delete-application'
 import { DiscardChangesDialog } from './discard-changes-dialog'
-import { useOpenedApplication } from './use-opened-application'
+import { useOpenedDetail } from './use-opened-detail'
 
 export function ApplicationDetailPanel(): React.JSX.Element {
-  const [openedId, open] = useOpenedApplication()
-  const shownId = useLastValue(openedId)
+  const { applicationId, eventId, open, close } = useOpenedDetail()
+  const shownId = useLastValue(applicationId)
+  const [shownEventId, setShownEventId] = useState(eventId)
+  // Keeps the event visible while the panel slides out.
+  if (applicationId !== null && eventId !== shownEventId) setShownEventId(eventId)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -31,7 +38,7 @@ export function ApplicationDetailPanel(): React.JSX.Element {
 
   function closePanel(): void {
     stopEditing()
-    open(null)
+    close()
   }
 
   function leave(target: 'edit' | 'panel'): void {
@@ -42,11 +49,19 @@ export function ApplicationDetailPanel(): React.JSX.Element {
   }
 
   return (
-    <ApplicationDetailSheet open={openedId !== null} onClose={() => leave('panel')}>
+    <ApplicationDetailSheet
+      ref={panelRef}
+      open={applicationId !== null}
+      onClose={() => leave('panel')}
+    >
       {shownId !== null && (
         <PanelContent
           key={shownId}
           id={shownId}
+          panelRef={panelRef}
+          openedEventId={shownEventId}
+          onOpenEvent={(next) => open(shownId, next)}
+          onCloseEvent={() => open(shownId)}
           isEditing={isEditing}
           onEdit={() => setIsEditing(true)}
           onSaved={stopEditing}
@@ -71,6 +86,10 @@ export function ApplicationDetailPanel(): React.JSX.Element {
 
 interface PanelContentProps {
   id: number
+  panelRef: React.RefObject<HTMLElement | null>
+  openedEventId: number | null
+  onOpenEvent: (id: number) => void
+  onCloseEvent: () => void
   isEditing: boolean
   onEdit: () => void
   onSaved: () => void
@@ -82,6 +101,10 @@ interface PanelContentProps {
 
 function PanelContent({
   id,
+  panelRef,
+  openedEventId,
+  onOpenEvent,
+  onCloseEvent,
   isEditing,
   onEdit,
   onDeleted,
@@ -89,7 +112,26 @@ function PanelContent({
 }: PanelContentProps): React.JSX.Element {
   const { data: application, error, refetch } = useGetApplicationQuery(id)
   const now = useNow()
+  const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
+  const eventRef = useRef<HTMLDivElement>(null)
+  const shouldRevealEvent = useRef(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
+  // The timeline sits far below the event it opens.
+  useEffect(() => {
+    if (!shouldRevealEvent.current) return
+    shouldRevealEvent.current = false
+    reveal(eventRef.current)
+  }, [openedEventId])
+
+  function openEvent(eventId: number): void {
+    if (eventId === openedEventId) {
+      reveal(eventRef.current)
+      return
+    }
+    shouldRevealEvent.current = true
+    onOpenEvent(eventId)
+  }
 
   if (!application) {
     return error ? (
@@ -100,14 +142,39 @@ function PanelContent({
   }
   if (isEditing) return <DetailEditor application={application} {...editorProps} />
 
+  const openedEvent = application.events.find((event) => event.id === openedEventId)
+
   return (
     <>
       <ApplicationDetailView
         application={application}
         now={now}
+        openedEventId={openedEvent?.id}
+        eventSection={
+          openedEvent && (
+            <div
+              ref={eventRef}
+              tabIndex={-1}
+              className="flex scroll-mt-4 flex-col gap-6 outline-none"
+            >
+              <OpenedEvent
+                key={openedEvent.id}
+                event={openedEvent}
+                applicationEvents={application.events}
+                now={now}
+                onDeleted={onCloseEvent}
+                onStatusChange={() => eventRef.current?.focus({ preventScroll: true })}
+                panelRef={panelRef}
+              />
+            </div>
+          )
+        }
+        onOpenEvent={openEvent}
+        onAddEvent={() => setNewEvent({ startsAt: suggestStart(new Date()), applicationId: id })}
         onEdit={onEdit}
         onDelete={() => setIsDeleteOpen(true)}
       />
+      <CreateEvent defaults={newEvent} onClose={() => setNewEvent(null)} />
       <DeleteApplication
         application={isDeleteOpen ? application : null}
         onClose={() => setIsDeleteOpen(false)}
@@ -115,6 +182,11 @@ function PanelContent({
       />
     </>
   )
+}
+
+function reveal(element: HTMLElement | null): void {
+  element?.focus({ preventScroll: true })
+  element?.scrollIntoView({ block: 'start' })
 }
 
 interface DetailEditorProps extends Pick<

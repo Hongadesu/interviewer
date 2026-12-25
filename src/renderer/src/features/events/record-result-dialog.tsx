@@ -29,6 +29,8 @@ export interface RecordResultDialogProps {
   onSubmit: (input: RecordResultInput) => void
   onClose: () => void
   onDirtyChange?: (isDirty: boolean) => void
+  /** Dialogs stacked on top of this one. */
+  children?: React.ReactNode
 }
 
 export function RecordResultDialog({
@@ -36,6 +38,7 @@ export function RecordResultDialog({
   event,
   isSaving = false,
   onClose,
+  children,
   ...formProps
 }: RecordResultDialogProps): React.JSX.Element {
   return (
@@ -49,6 +52,7 @@ export function RecordResultDialog({
         </DialogHeader>
         <ResultForm {...formProps} event={event} isSaving={isSaving} onCancel={onClose} />
       </DialogContent>
+      {children}
     </Dialog>
   )
 }
@@ -60,7 +64,7 @@ function ResultForm({
   onSubmit,
   onCancel,
   onDirtyChange
-}: Omit<RecordResultDialogProps, 'open' | 'onClose'> & {
+}: Omit<RecordResultDialogProps, 'open' | 'onClose' | 'children'> & {
   onCancel: () => void
 }): React.JSX.Element {
   const id = useId()

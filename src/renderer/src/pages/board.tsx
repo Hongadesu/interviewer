@@ -11,19 +11,25 @@ import {
 } from '@/components/ui/empty'
 import { ApplicationsBoard } from '@/features/applications/applications-board'
 import { BoardEmptyState } from '@/features/applications/board-empty-state'
-import { useOpenedApplication } from '@/features/applications/use-opened-application'
+import { useOpenedDetail } from '@/features/applications/use-opened-detail'
 import { getErrorMessage } from '@/lib/error-message'
 
 export function BoardPage(): React.JSX.Element {
   const { onCreate } = useOutletContext<LayoutContext>()
   const { data: applications, error, refetch } = useGetApplicationsQuery()
-  const [, open] = useOpenedApplication()
+  const { open } = useOpenedDetail()
 
   function renderContent(): React.ReactNode {
     if (!applications)
       return error && <LoadError message={getErrorMessage(error)!} onRetry={refetch} />
     if (applications.length === 0) return <BoardEmptyState onCreate={onCreate} />
-    return <ApplicationsBoard applications={applications} onOpen={open} onCreate={onCreate} />
+    return (
+      <ApplicationsBoard
+        applications={applications}
+        onOpen={(id) => open(id)}
+        onCreate={onCreate}
+      />
+    )
   }
 
   return (
