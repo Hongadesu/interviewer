@@ -38,6 +38,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+async function closeMenu(): Promise<void> {
+  const menu = await screen.findByRole('menu')
+  // Escape is ignored until the menu has received focus.
+  await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement))
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(menu).not.toBeInTheDocument())
+}
+
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
@@ -46,8 +54,7 @@ export const Default: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'XX科技 的操作' }))
     await expect(args.onOpen).toHaveBeenCalledOnce()
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await closeMenu()
   }
 }
 
@@ -143,8 +150,7 @@ export const MisplacedEvent: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '下一步：XX科技' }))
     const items = await screen.findAllByRole('menuitem')
     await expect(items.map((item) => item.textContent)).toEqual(['移到「面試階段」', '取消行程'])
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await closeMenu()
   }
 }
 
