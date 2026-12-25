@@ -146,7 +146,7 @@ export const InProgress: Story = {
   args: STATES.inProgress,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('進行中')).toBeVisible()
+    await expect(canvas.queryByText('進行中')).not.toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: /開啟會議連結/ })).toBeVisible()
   }
 }

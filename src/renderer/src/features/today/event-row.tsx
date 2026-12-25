@@ -42,7 +42,6 @@ export function EventRow({
   const { company, stage } = application
   const start = new Date(getStartTime(schedule))
   const isUpcoming = status === 'upcoming'
-  const isInProgress = isUpcoming && !schedule.isAllDay && now >= start
   const meetingUrl = isUpcoming ? getMeetingUrl(event) : null
 
   return (
@@ -70,7 +69,6 @@ export function EventRow({
               <span className="font-medium">{company}</span> {getEventTitle(event)}
             </span>
           </button>
-          {isInProgress && <Badge>進行中</Badge>}
           {!isUpcoming && <Badge variant="secondary">{EVENT_STATUS_LABELS[status]}</Badge>}
         </div>
         {conflicts.length > 0 && (

@@ -327,7 +327,8 @@ describe('today over time', () => {
     startAt(atDay(0, 14))
     renderApp([buildApp(1, 'Acme', 'interviewing', [buildTimed(11, 0)])])
     await findSection('需要處理')
-    expect(screen.getByText('進行中')).toBeInTheDocument()
+    expect(getRows('需要處理')).toEqual([])
+    expect(screen.queryByText('進行中')).not.toBeInTheDocument()
 
     act(() => void vi.advanceTimersByTime(60 * 60_000))
     expect(screen.getByText('第 1 輪面試結束了，結果如何？')).toBeInTheDocument()
