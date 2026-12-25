@@ -110,12 +110,26 @@ export function getStartTime(schedule: EventSchedule): number {
   return (isAllDay ? parseLocalDate(startsAt) : new Date(startsAt)).getTime()
 }
 
+export function sortByStart<T extends Pick<EventSummary, 'schedule'>>(events: readonly T[]): T[] {
+  return [...events].sort(
+    (left, right) => getStartTime(left.schedule) - getStartTime(right.schedule)
+  )
+}
+
+export function groupByApplication(events: readonly EventSummary[]): Map<number, EventSummary[]> {
+  const groups = new Map<number, EventSummary[]>()
+  for (const event of events) {
+    const group = groups.get(event.applicationId)
+    if (group) group.push(event)
+    else groups.set(event.applicationId, [event])
+  }
+  return groups
+}
+
 export function findNextEvent<
   T extends Pick<EventSummary, 'type' | 'schedule' | 'completedAt' | 'cancelledAt'>
 >(events: readonly T[], now: Date): T | undefined {
-  return events
-    .filter((event) => getEventStatus(event, now) === 'upcoming')
-    .sort((left, right) => getStartTime(left.schedule) - getStartTime(right.schedule))[0]
+  return sortByStart(events.filter((event) => getEventStatus(event, now) === 'upcoming'))[0]
 }
 
 /** Finds the events that overlap the target, which may not have been saved yet. */

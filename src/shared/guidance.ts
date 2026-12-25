@@ -2,8 +2,8 @@ import type { ApplicationSummary, Outcome, Stage } from './applications'
 import { daysSince } from './days-since'
 import {
   getEventStatus,
-  getStartTime,
   hasDuration,
+  sortByStart,
   type EventSummary,
   type EventType
 } from './events'
@@ -86,6 +86,16 @@ function fitsStage(type: EventType, stage: Stage): boolean {
   return stage === 'interviewing' || !hasDuration(type)
 }
 
+/** Counts the events that are either passed and still open or outside their stage. */
+export function countUnhandledEvents(
+  stage: Stage,
+  events: readonly EventSummary[],
+  now: Date
+): number {
+  return events.filter((event) => hasPassedUnhandled(event, now) || isMisplaced(event, stage, now))
+    .length
+}
+
 /**
  * Derives whose turn it is and what the user could do next.
  * Expects every event of the application; a closed one only gets guidance for misplaced events.
@@ -98,12 +108,40 @@ export function getGuidance(
   const { stage } = application
   const daysSinceActivity = daysSince(application.lastActivityAt, now)
   if (stage === 'closed') {
-    const event = findMisplacedEvent(sortByStart(events), stage, now)
+    const event = sortByStart(events).find((item) => isMisplaced(item, stage, now))
     return event ? { status: null, ...suggestRelocating(event), daysSinceActivity } : null
   }
 
   const situation = assess({ ...application, stage }, events, now, daysSinceActivity)
   return { status: getActionStatus(situation), ...suggest(situation), daysSinceActivity }
+}
+
+export function deriveGuidances(
+  applications: readonly ApplicationSummary[],
+  eventsByApplication: ReadonlyMap<number, EventSummary[]>,
+  now: Date
+): Map<number, Guidance> {
+  const guidances = new Map<number, Guidance>()
+  for (const application of applications) {
+    const guidance = getGuidance(application, eventsByApplication.get(application.id) ?? [], now)
+    if (guidance) guidances.set(application.id, guidance)
+  }
+  return guidances
+}
+
+export function countStatuses(
+  applications: readonly ApplicationSummary[],
+  guidances: ReadonlyMap<number, Guidance>
+): Record<ActionStatus, number> {
+  const counts = Object.fromEntries(ACTION_STATUSES.map((status) => [status, 0])) as Record<
+    ActionStatus,
+    number
+  >
+  for (const { id } of applications) {
+    const status = guidances.get(id)?.status
+    if (status) counts[status] += 1
+  }
+  return counts
 }
 
 function assess(
@@ -125,37 +163,27 @@ function assess(
     stage,
     stageEnteredAt,
     isStale: daysSinceActivity >= STALE_AFTER_DAYS,
-    passedEvent: sorted.find((event) =>
-      ['pending', 'overdue'].includes(getEventStatus(event, now))
-    ),
+    passedEvent: sorted.find((event) => hasPassedUnhandled(event, now)),
+    misplacedEvent: sorted.find((event) => isMisplaced(event, stage, now)),
     nextEvent: upcoming[0],
     nextInterview: upcoming.find(({ type }) => type === 'interview'),
-    misplacedEvent: findMisplacedEvent(sorted, stage, now),
     nextDeadline: upcoming.find(({ type }) => type === 'deadline'),
     lastInterview: isResultOutdated ? undefined : lastInterview,
     completedDeadlines: completed.filter(({ type }) => type === 'deadline')
   }
 }
 
-function sortByStart(events: readonly EventSummary[]): EventSummary[] {
-  return [...events].sort(
-    (left, right) => getStartTime(left.schedule) - getStartTime(right.schedule)
-  )
+function hasPassedUnhandled(event: EventSummary, now: Date): boolean {
+  return ['pending', 'overdue'].includes(getEventStatus(event, now))
 }
 
-function findMisplacedEvent(
-  sorted: EventSummary[],
-  stage: Stage,
-  now: Date
-): EventSummary | undefined {
-  return sorted.find(
-    (event) => getEventStatus(event, now) === 'upcoming' && !fitsStage(event.type, stage)
-  )
+function isMisplaced(event: EventSummary, stage: Stage, now: Date): boolean {
+  return getEventStatus(event, now) === 'upcoming' && !fitsStage(event.type, stage)
 }
 
 function getActionStatus(situation: Situation): ActionStatus {
-  const { stage, passedEvent, nextEvent, isStale } = situation
-  if (passedEvent) return 'needs_action'
+  const { stage, passedEvent, misplacedEvent, nextEvent, isStale } = situation
+  if (passedEvent || misplacedEvent) return 'needs_action'
   if (stage === 'offer') return 'deciding'
   if (stage !== 'saved' && hasFailed(situation)) return 'needs_action'
   if (nextEvent) return 'scheduled'

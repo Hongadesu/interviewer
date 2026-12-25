@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { STAGES, type ApplicationSummary, type Stage } from '@shared/applications'
-import { findNextEvent, type EventSummary } from '@shared/events'
-import { ACTION_STATUSES, getGuidance, type ActionStatus, type Guidance } from '@shared/guidance'
+import { findNextEvent, groupByApplication } from '@shared/events'
+import { countStatuses, deriveGuidances } from '@shared/guidance'
 import { useGetEventsQuery } from '@/app/api'
 import { CreateEvent } from '@/features/events/create-event'
 import { suggestStart, type EventFormDefaults } from '@/features/events/event-form-values'
@@ -53,7 +53,7 @@ export function ApplicationsBoard({
   )
   const guidanceActions = useGuidanceActions(focusCard)
 
-  const eventsByApplication = useMemo(() => groupByApplication(events), [events])
+  const eventsByApplication = useMemo(() => groupByApplication(events ?? []), [events])
   // Without the events, a status would be misleading.
   const guidances = useMemo(
     () => events && deriveGuidances(applications, eventsByApplication, now),
@@ -209,46 +209,8 @@ function groupByStage(
   }))
 }
 
-function deriveGuidances(
-  applications: ApplicationSummary[],
-  eventsByApplication: Map<number, EventSummary[]>,
-  now: Date
-): Map<number, Guidance> {
-  const guidances = new Map<number, Guidance>()
-  for (const application of applications) {
-    const guidance = getGuidance(application, eventsByApplication.get(application.id) ?? [], now)
-    if (guidance) guidances.set(application.id, guidance)
-  }
-  return guidances
-}
-
-function countStatuses(
-  applications: ApplicationSummary[],
-  guidances: Map<number, Guidance>
-): Record<ActionStatus, number> {
-  const counts = Object.fromEntries(ACTION_STATUSES.map((status) => [status, 0])) as Record<
-    ActionStatus,
-    number
-  >
-  for (const { id } of applications) {
-    const guidance = guidances.get(id)
-    if (guidance?.status) counts[guidance.status] += 1
-  }
-  return counts
-}
-
 function findCardButton(container: HTMLElement | null, id: number): HTMLElement | null {
   return container?.querySelector<HTMLElement>(`[data-application-id="${id}"] button`) ?? null
-}
-
-function groupByApplication(events: EventSummary[] = []): Map<number, EventSummary[]> {
-  const groups = new Map<number, EventSummary[]>()
-  for (const event of events) {
-    const group = groups.get(event.applicationId)
-    if (group) group.push(event)
-    else groups.set(event.applicationId, [event])
-  }
-  return groups
 }
 
 /** Moving a card remounts it in another column, which would otherwise drop keyboard focus. */

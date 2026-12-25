@@ -1,5 +1,5 @@
 import type { ApplicationSummary, Stage } from '@shared/applications'
-import type { EventSummary } from '@shared/events'
+import { findNextEvent, type EventSummary } from '@shared/events'
 import { getGuidance, type Guidance } from '@shared/guidance'
 import { buildApplication } from '@/features/applications/story-fixtures'
 import { allDay, between, buildEvent, STORY_NOW } from '@/features/events/story-fixtures'
@@ -24,8 +24,7 @@ function example(
   })
   const events = event ? [buildEvent(event)] : []
   const guidance = getGuidance(application, events, STORY_NOW)!
-  const isUpcoming = [null, 'scheduled', 'deciding'].includes(guidance.status)
-  return { application, guidance, nextEvent: isUpcoming ? events[0] : undefined }
+  return { application, guidance, nextEvent: findNextEvent(events, STORY_NOW) }
 }
 
 function interviewed(result: EventSummary['result'], day: number): Partial<EventSummary> {

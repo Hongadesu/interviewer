@@ -112,13 +112,17 @@ describe('getGuidance', () => {
     })
 
     it.each<[Stage, Guidance['status']]>([
-      ['saved', 'scheduled'],
-      ['applied', 'scheduled'],
-      ['offer', 'deciding'],
+      ['saved', 'needs_action'],
+      ['applied', 'needs_action'],
+      ['interviewing', 'scheduled'],
+      ['offer', 'needs_action'],
       ['closed', null]
-    ])('given the %s stage, when an event is misplaced, then the status is %s', (stage, status) => {
-      expect(guide(application(stage), [event('interview', 1)], NOW).status).toBe(status)
-    })
+    ])(
+      'given the %s stage, when an interview is upcoming, then the status is %s',
+      (stage, status) => {
+        expect(guide(application(stage), [event('interview', 1)], NOW).status).toBe(status)
+      }
+    )
 
     it('should report the earliest event when several are misplaced', () => {
       const earliest = event('assessment', 1)
@@ -146,7 +150,7 @@ describe('getGuidance', () => {
         'needs_action'
       ],
       ['an overdue offer deadline', 'offer', [event('deadline', -1)], -3, 'needs_action'],
-      ['an offer with an upcoming event', 'offer', [event('interview', 1)], -3, 'deciding'],
+      ['an offer with an upcoming event', 'offer', [event('follow_up', 1)], -3, 'deciding'],
       ['a stale offer', 'offer', [], -30, 'deciding'],
       [
         'a saved application with an upcoming event',
