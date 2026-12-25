@@ -1,17 +1,7 @@
-import type {
-  EventStatus,
-  EventSummary,
-  EventType,
-  InterviewFormat,
-  InterviewResult
-} from '@shared/events'
+import { getEventTitle } from '@shared/event-labels'
+import type { EventStatus, EventSummary, InterviewFormat, InterviewResult } from '@shared/events'
 
-export const EVENT_TYPE_LABELS: Record<EventType, string> = {
-  interview: '面試',
-  assessment: '測驗',
-  deadline: '期限',
-  follow_up: '追蹤'
-}
+export { EVENT_TYPE_LABELS, getEventTitle } from '@shared/event-labels'
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   upcoming: '即將到來',
@@ -37,15 +27,6 @@ export const INTERVIEW_RESULT_LABELS: Record<InterviewResult, string> = {
   passed: '通過',
   failed: '未通過',
   waiting: '等待結果'
-}
-
-export function getEventTitle({
-  type,
-  title,
-  round
-}: Pick<EventSummary, 'type' | 'title' | 'round'>): string {
-  if (type !== 'interview') return title || EVENT_TYPE_LABELS[type]
-  return title ? `第 ${round} 輪 · ${title}` : `第 ${round} 輪面試`
 }
 
 export function describeConflicts(conflicts: readonly EventSummary[]): string {
