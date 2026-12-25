@@ -14,11 +14,10 @@ const SUMMARY_COLUMNS = `
   events.type, events.title, events.is_all_day AS isAllDay,
   events.starts_at AS startsAt, events.ends_at AS endsAt, events.time_zone AS timeZone,
   events.completed_at AS completedAt, events.cancelled_at AS cancelledAt,
-  interviews.round, interviews.result`
+  interviews.round, interviews.result, interviews.format, interviews.location`
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS},
-  interviews.format, interviews.location, interviews.interviewers,
-  interviews.preparation_notes AS preparationNotes, interviews.review`
+  interviews.interviewers, interviews.preparation_notes AS preparationNotes, interviews.review`
 
 const SOURCE = `
   events
@@ -40,11 +39,11 @@ interface SummaryRow {
   cancelledAt: string | null
   round: number | null
   result: InterviewResult | null
+  format: InterviewFormat | null
+  location: string | null
 }
 
 interface DetailRow extends SummaryRow {
-  format: InterviewFormat | null
-  location: string
   interviewers: string
   preparationNotes: string
   review: string
@@ -85,11 +84,13 @@ function toSummary({ isAllDay, startsAt, endsAt, timeZone, ...row }: SummaryRow)
 }
 
 function toDetail(row: DetailRow): EventDetail {
-  const { format, location, interviewers, preparationNotes, review, ...summary } = row
-  const { round } = summary
+  const { interviewers, preparationNotes, review, ...summary } = row
+  const { round, format, location } = summary
   return {
     ...toSummary(summary),
     interview:
-      round === null ? null : { round, format, location, interviewers, preparationNotes, review }
+      round === null || location === null
+        ? null
+        : { round, format, location, interviewers, preparationNotes, review }
   }
 }

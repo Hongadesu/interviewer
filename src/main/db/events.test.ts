@@ -203,6 +203,50 @@ describe('events repository', () => {
     })
   })
 
+  describe('list', () => {
+    it('should include the format and location but not the notes when the event is an interview', () => {
+      events.create({
+        applicationId,
+        type: 'interview',
+        schedule: INTERVIEW_TIME,
+        interview: {
+          format: 'video',
+          location: 'https://meet.example.com',
+          preparationNotes: 'Portfolio',
+          review: 'Went well'
+        }
+      })
+
+      const [summary] = events.list()
+      expect(summary).toMatchObject({ format: 'video', location: 'https://meet.example.com' })
+      expect(summary).not.toHaveProperty('interview')
+      expect(summary).not.toHaveProperty('preparationNotes')
+      expect(summary).not.toHaveProperty('review')
+    })
+
+    it('should return an empty location when the interview has none', () => {
+      add()
+      expect(events.list()).toMatchObject([{ format: null, location: '' }])
+    })
+
+    it.each<[EventType, EventSchedule]>([
+      ['assessment', INTERVIEW_TIME],
+      ['deadline', ALL_DAY],
+      ['follow_up', ALL_DAY]
+    ])('should return null for the format and location when the type is %s', (type, schedule) => {
+      add(type, schedule)
+      expect(events.list()).toMatchObject([{ format: null, location: null }])
+    })
+
+    it('given a listed interview, when its meeting link is edited, then the list returns the new link', () => {
+      const id = add()
+      events.update(id, { interview: { format: 'video', location: 'https://meet.example.com' } })
+      expect(events.list()).toMatchObject([
+        { id, format: 'video', location: 'https://meet.example.com' }
+      ])
+    })
+  })
+
   describe('update', () => {
     it('should not change omitted fields or the last activity time when only some fields are provided', () => {
       const { id } = events.create({

@@ -46,6 +46,9 @@ export interface EventSummary {
   /** `null` unless the event is an interview. */
   round: number | null
   result: InterviewResult | null
+  format: InterviewFormat | null
+  /** Meeting link or address; `null` unless the event is an interview. */
+  location: string | null
 }
 
 export interface InterviewFields {

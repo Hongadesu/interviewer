@@ -115,6 +115,16 @@ describe('events api', () => {
     await expectEverywhere([{ title: 'Manager', schedule: LATER, round: 3 }])
   })
 
+  it('should refresh the events and detail when the meeting link is edited', async () => {
+    await expectEverywhere([{ format: null, location: '' }])
+
+    const interview = { format: 'video', location: 'https://meet.example.com' } as const
+    await store.dispatch(api.endpoints.updateEvent.initiate({ ...key, changes: { interview } }))
+
+    await expectEverywhere([interview])
+    expect(cachedDetail().events[0].interview).toMatchObject(interview)
+  })
+
   it('should refresh the events and detail when a result is recorded and reopened', async () => {
     await store.dispatch(
       api.endpoints.recordInterviewResult.initiate({ ...key, result: 'waiting', review: 'Good' })

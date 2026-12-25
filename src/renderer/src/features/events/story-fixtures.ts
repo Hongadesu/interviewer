@@ -41,6 +41,8 @@ export function buildEvent(overrides: Partial<EventSummary> = {}): EventSummary 
     cancelledAt: null,
     round: type === 'interview' ? 1 : null,
     result: null,
+    format: null,
+    location: type === 'interview' ? '' : null,
     ...overrides
   }
 }
@@ -48,7 +50,11 @@ export function buildEvent(overrides: Partial<EventSummary> = {}): EventSummary 
 const TIMESTAMP = toIso([12, 22, 18])
 
 export function buildEventDetail(overrides: Partial<EventDetail> = {}): EventDetail {
-  const summary = buildEvent(overrides)
+  const { interview, ...fields } = overrides
+  const summary = buildEvent({
+    ...(interview && { format: interview.format, location: interview.location }),
+    ...fields
+  })
   return {
     ...summary,
     interview:
@@ -56,8 +62,8 @@ export function buildEventDetail(overrides: Partial<EventDetail> = {}): EventDet
         ? null
         : {
             round: summary.round,
-            format: null,
-            location: '',
+            format: summary.format,
+            location: summary.location ?? '',
             interviewers: '',
             preparationNotes: '',
             review: ''

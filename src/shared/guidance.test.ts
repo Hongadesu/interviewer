@@ -46,6 +46,8 @@ function event(type: EventType, days: number, overrides: Partial<EventSummary> =
     cancelledAt: null,
     round: type === 'interview' ? 1 : null,
     result: null,
+    format: null,
+    location: type === 'interview' ? '' : null,
     ...overrides
   }
 }

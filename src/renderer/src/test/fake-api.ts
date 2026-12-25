@@ -126,6 +126,8 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
           cancelledAt: null,
           round: isInterview ? round : null,
           result: null,
+          format: isInterview ? (interview?.format ?? null) : null,
+          location: isInterview ? (interview?.location ?? '') : null,
           interview: isInterview
             ? {
                 format: null,
@@ -142,7 +144,14 @@ export function createFakeApi(initial: Partial<ApplicationDetail>[] = []): AppAp
       update: async (id, { interview: changes, ...fields }) => {
         const event = findEvent(id)
         const interview = event.interview && { ...event.interview, ...changes }
-        return saveEvent({ ...event, ...fields, interview, round: interview?.round ?? null })
+        return saveEvent({
+          ...event,
+          ...fields,
+          interview,
+          round: interview?.round ?? null,
+          format: interview?.format ?? null,
+          location: interview?.location ?? null
+        })
       },
       recordResult: async (id, { result, review }) => {
         const event = findEvent(id)

@@ -35,6 +35,8 @@ const INTERVIEW: EventDetail = {
   cancelledAt: null,
   round: 2,
   result: null,
+  format: 'video',
+  location: '',
   interview: {
     round: 2,
     format: 'video',

@@ -40,6 +40,8 @@ function build(
     cancelledAt: null,
     round: null,
     result: null,
+    format: null,
+    location: type === 'interview' ? '' : null,
     ...overrides
   }
 }
