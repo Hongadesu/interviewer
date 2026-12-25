@@ -32,7 +32,7 @@ export function BoardPage(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col p-6">
       <h1 className="sr-only">看板</h1>
-      <div className="min-h-0 flex-1">{renderContent()}</div>
+      <div className="flex min-h-0 flex-1 flex-col">{renderContent()}</div>
     </div>
   )
 }

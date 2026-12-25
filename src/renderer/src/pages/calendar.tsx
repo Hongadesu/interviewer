@@ -47,7 +47,7 @@ export function CalendarPage(): React.JSX.Element {
         onVisibleTypesChange={setVisibleTypes}
         onCreate={() => setNewEvent({ startsAt: suggestStart(new Date()) })}
       />
-      <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         {!events && error ? (
           <LoadError title="無法載入行程" message={getErrorMessage(error)!} onRetry={refetch} />
         ) : (
