@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { ApplicationCard } from './application-card'
 import { ApplicationCardMenu } from './application-card-menu'
 import { allDay, between, buildEvent } from '@/features/events/story-fixtures'
@@ -45,6 +45,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'XX科技 的操作' }))
     await expect(args.onOpen).toHaveBeenCalledOnce()
     await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
   }
 }
 

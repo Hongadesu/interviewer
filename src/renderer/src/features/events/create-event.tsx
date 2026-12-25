@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import type { CreateEventInput } from '@shared/events'
+import type { CreateEventInput, EventDetail } from '@shared/events'
 import { useCreateEventMutation, useGetApplicationsQuery, useGetEventsQuery } from '@/app/api'
 import { getErrorMessage } from '@/lib/error-message'
 import { useLastValue } from '@/lib/use-last-value'
@@ -11,9 +11,14 @@ export interface CreateEventProps {
   /** The values to start with, or `null` when closed. */
   defaults: EventFormDefaults | null
   onClose: () => void
+  onCreated?: (event: EventDetail) => void
 }
 
-export function CreateEvent({ defaults, onClose }: CreateEventProps): React.JSX.Element | null {
+export function CreateEvent({
+  defaults,
+  onClose,
+  onCreated
+}: CreateEventProps): React.JSX.Element | null {
   const { data: applications = [], isLoading: isLoadingApplications } = useGetApplicationsQuery()
   const { data: events = [] } = useGetEventsQuery()
   const [create, { isLoading, error, reset }] = useCreateEventMutation()
@@ -27,6 +32,7 @@ export function CreateEvent({ defaults, onClose }: CreateEventProps): React.JSX.
     const { data } = await create(input)
     if (!data) return
     guard.close()
+    onCreated?.(data)
     toast.success(`已新增 ${data.company} 的行程`)
   }
 

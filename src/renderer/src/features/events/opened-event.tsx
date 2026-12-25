@@ -9,6 +9,7 @@ import type { EventRemoval } from './event-removal-dialog'
 import { PreviousInterviews } from './previous-interviews'
 import { RecordResult } from './record-result'
 import { RemoveEvent } from './remove-event'
+import { getRescheduleToastId } from './show-reschedule-toast'
 
 export interface OpenedEventProps {
   event: EventDetail
@@ -33,9 +34,17 @@ export function OpenedEvent({
   const [complete, { isLoading: isCompleting }] = useCompleteEventMutation()
   const [reopen, { isLoading: isReopening }] = useReopenEventMutation()
   const [dialog, setDialog] = useState<'edit' | 'result' | EventRemoval | null>(null)
+
+  function openDialog(next: typeof dialog): void {
+    // Undoing an earlier drag must not overwrite what is changed here.
+    toast.dismiss(getRescheduleToastId(event.id))
+    setDialog(next)
+  }
+
   const closeDialog = (): void => setDialog(null)
 
   async function run(change: typeof complete | typeof reopen): Promise<void> {
+    toast.dismiss(getRescheduleToastId(event.id))
     const { error } = await change({ id: event.id, applicationId: event.applicationId })
     if (error) toast.error(getErrorMessage(error))
     onStatusChange()
@@ -48,12 +57,12 @@ export function OpenedEvent({
         now={now}
         conflicts={findConflicts(event, events)}
         isPending={isCompleting || isReopening}
-        onEdit={() => setDialog('edit')}
-        onRecordResult={() => setDialog('result')}
+        onEdit={() => openDialog('edit')}
+        onRecordResult={() => openDialog('result')}
         onComplete={() => run(complete)}
         onReopen={() => run(reopen)}
-        onCancel={() => setDialog('cancel')}
-        onDelete={() => setDialog('delete')}
+        onCancel={() => openDialog('cancel')}
+        onDelete={() => openDialog('delete')}
       />
       {event.type === 'interview' && (
         <PreviousInterviews current={event} events={applicationEvents} />

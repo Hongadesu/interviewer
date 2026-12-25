@@ -2,6 +2,7 @@ import { createHashRouter, type RouteObject } from 'react-router'
 import { RootLayout } from '@/components/root-layout'
 import { AboutPage } from '@/pages/about'
 import { BoardPage } from '@/pages/board'
+import { CalendarPage } from '@/pages/calendar'
 
 export const routes: RouteObject[] = [
   {
@@ -9,6 +10,7 @@ export const routes: RouteObject[] = [
     Component: RootLayout,
     children: [
       { index: true, Component: BoardPage },
+      { path: 'calendar', Component: CalendarPage },
       { path: 'about', Component: AboutPage }
     ]
   }

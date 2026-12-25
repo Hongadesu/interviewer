@@ -12,6 +12,7 @@ import {
 import { toLocalDate } from '@shared/local-date'
 import { countDays, formatTime } from './event-time'
 
+const DEFAULT_START_HOUR = 10
 const DEFAULT_DURATION_MINUTES = 60
 const MINUTES_PER_DAY = 24 * 60
 
@@ -52,6 +53,8 @@ export interface EventFormDefaults {
   startsAt: Date
   type?: EventType
   applicationId?: number
+  /** Deadlines and follow-ups only; defaults to `true`. */
+  isAllDay?: boolean
 }
 
 export type EventFormErrors = Partial<
@@ -63,20 +66,25 @@ export type EventFormErrors = Partial<
 
 /** Suggests the next morning when no time was chosen. */
 export function suggestStart(now: Date): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10)
+  return suggestStartOn(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+}
+
+export function suggestStartOn(day: Date): Date {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), DEFAULT_START_HOUR)
 }
 
 export function createFormValues({
   startsAt,
   type = 'interview',
-  applicationId
+  applicationId,
+  isAllDay = true
 }: EventFormDefaults): EventFormValues {
   return {
     type,
     applicationId: applicationId ?? null,
     newApplication: null,
     title: '',
-    isAllDay: true,
+    isAllDay,
     date: toLocalDate(startsAt),
     startTime: formatTime(startsAt),
     endTime: addMinutes(formatTime(startsAt), DEFAULT_DURATION_MINUTES),
