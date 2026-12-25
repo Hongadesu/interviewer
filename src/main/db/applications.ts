@@ -47,6 +47,8 @@ export interface ApplicationsRepository {
   /** Reverts the latest stage change of an application, within the current session only. */
   undoMove: (applicationId: number, stageChangeId: number) => void
   remove: (id: number) => void
+  /** Makes earlier moves impossible to undo, for when the data has been replaced. */
+  forgetMoves: () => void
 }
 
 export function createApplicationsRepository(
@@ -256,7 +258,8 @@ export function createApplicationsRepository(
     remove: (id) => {
       remove(id)
       undoSnapshots.delete(id)
-    }
+    },
+    forgetMoves: () => undoSnapshots.clear()
   }
 }
 
