@@ -132,7 +132,7 @@ describe('board', () => {
     window.api.applications.list = () => Promise.reject(new Error('Disk failure'))
     render(
       <Provider store={createStore()}>
-        <RouterProvider router={createMemoryRouter(routes)} />
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/board'] })} />
       </Provider>
     )
     expect(await screen.findByText('Disk failure')).toBeInTheDocument()
@@ -186,8 +186,9 @@ describe('board address', () => {
     return screen.findByRole('region', { name: stage })
   }
 
-  it('should show the board when the app is opened', async () => {
-    renderApp([ACME], '/')
+  it('should be reachable from the navigation', async () => {
+    renderApp([ACME], '/about')
+    await user.click(screen.getByRole('link', { name: '看板' }))
     expect(await findColumn('收藏')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/board')
     expect(screen.getByRole('link', { name: '看板' })).toHaveAttribute('aria-current', 'page')

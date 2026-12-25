@@ -18,6 +18,7 @@ import {
 import { getMeetingUrl } from '@/features/events/meeting-url'
 import { describeGuidance } from '@/features/guidance/labels'
 import { PrimaryAction } from '@/features/guidance/primary-action'
+import { cn } from '@/lib/utils'
 
 export interface EventRowProps {
   item: AgendaItem
@@ -45,7 +46,10 @@ export function EventRow({
   const meetingUrl = isUpcoming ? getMeetingUrl(event) : null
 
   return (
-    <div className="relative grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-center gap-4 px-3 py-2.5 hover:bg-muted/50">
+    <div
+      data-row-id={event.id}
+      className="relative grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-center gap-4 px-3 py-2.5 hover:bg-muted/50"
+    >
       <p className="text-xs text-muted-foreground tabular-nums">
         {toLocalDate(start) !== groupDate && (
           <span className="block">{formatShortDate(start)}</span>
@@ -89,7 +93,8 @@ export function EventRow({
             target="_blank"
             rel="noreferrer"
             aria-label={`開啟會議連結：${company}`}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            // Merging resolves the overlapping border colors of the variants.
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
           >
             <ExternalLinkIcon aria-hidden />
             開啟會議連結

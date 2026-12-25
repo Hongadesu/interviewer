@@ -26,7 +26,10 @@ export function ApplicationRow({
   const Action = guidance.status === 'stale' ? NextStepAction : PrimaryAction
 
   return (
-    <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem] items-center gap-4 px-3 py-2.5 hover:bg-muted/50">
+    <div
+      data-row-id={application.id}
+      className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem] items-center gap-4 px-3 py-2.5 hover:bg-muted/50"
+    >
       {/* The pseudo-element makes the whole row clickable without nesting the actions. */}
       <button
         type="button"

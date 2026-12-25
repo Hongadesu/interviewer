@@ -14,6 +14,7 @@ export interface LayoutContext {
 }
 
 const links = [
+  { to: '/', label: '今天' },
   { to: '/board', label: '看板' },
   { to: '/calendar', label: '行事曆' },
   { to: '/about', label: '關於' }

@@ -15,7 +15,7 @@ function isFocusLost(): boolean {
 
 /**
  * Returns a function to call after an action that may remove the focused control.
- * If focus is lost shortly afterwards, it moves to the given element.
+ * Whenever focus is lost shortly afterwards, it moves to the given element, which may change.
  */
 export function useFocusFallback(): (getTarget: () => HTMLElement | null | undefined) => void {
   const timer = useRef<ReturnType<typeof setInterval>>(undefined)
@@ -26,9 +26,8 @@ export function useFocusFallback(): (getTarget: () => HTMLElement | null | undef
     const deadline = Date.now() + TIMEOUT_MS
     clearInterval(timer.current)
     timer.current = setInterval(() => {
-      const isLost = isFocusLost()
-      if (isLost) getTarget()?.focus()
-      if (isLost || Date.now() > deadline) clearInterval(timer.current)
+      if (isFocusLost()) getTarget()?.focus()
+      if (Date.now() > deadline) clearInterval(timer.current)
     }, CHECK_INTERVAL_MS)
   }, [])
 }

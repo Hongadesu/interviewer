@@ -7,20 +7,26 @@ export interface ListSectionProps {
   /** Shown instead of the children when the count is zero. */
   emptyMessage: React.ReactNode
   children: React.ReactNode
+  ref?: React.Ref<HTMLElement>
 }
 
 export function ListSection({
   title,
   count,
   emptyMessage,
-  children
+  children,
+  ref
 }: ListSectionProps): React.JSX.Element {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId}>
+    <section ref={ref} aria-labelledby={headingId}>
       <Card size="sm" className="gap-2">
         <CardHeader className="flex items-center gap-2">
-          <h2 id={headingId} className="font-medium">
+          <h2
+            id={headingId}
+            tabIndex={-1}
+            className="rounded-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
             {title}
           </h2>
           <span className="text-muted-foreground tabular-nums">{count}</span>

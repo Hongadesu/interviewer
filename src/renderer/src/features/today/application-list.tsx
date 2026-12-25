@@ -14,6 +14,7 @@ export interface ApplicationListProps {
   pendingId?: number | null
   onOpen: (applicationId: number) => void
   onAction: (application: ApplicationSummary, action: GuidanceAction) => void
+  ref?: React.Ref<HTMLElement>
 }
 
 export function ApplicationList({
@@ -23,10 +24,11 @@ export function ApplicationList({
   now,
   pendingId,
   onOpen,
-  onAction
+  onAction,
+  ref
 }: ApplicationListProps): React.JSX.Element {
   return (
-    <ListSection title={title} count={items.length} emptyMessage={emptyMessage}>
+    <ListSection ref={ref} title={title} count={items.length} emptyMessage={emptyMessage}>
       <ExpandableRows label={title}>
         {items.map((item) => (
           <ApplicationRow
