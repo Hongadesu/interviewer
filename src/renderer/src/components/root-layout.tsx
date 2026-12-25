@@ -14,7 +14,7 @@ export interface LayoutContext {
 }
 
 const links = [
-  { to: '/', label: '看板' },
+  { to: '/board', label: '看板' },
   { to: '/calendar', label: '行事曆' },
   { to: '/about', label: '關於' }
 ]
@@ -22,7 +22,7 @@ const links = [
 export function RootLayout(): React.JSX.Element {
   const theme = useAppSelector(selectTheme)
   const dispatch = useAppDispatch()
-  const isBoard = useMatch('/') !== null
+  const isBoard = useMatch('/board') !== null
   const [isCreating, setIsCreating] = useState(false)
   const context: LayoutContext = { onCreate: () => setIsCreating(true) }
 

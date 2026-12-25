@@ -12,8 +12,7 @@ import {
   type EventFormDefaults
 } from '@/features/events/event-form-values'
 import { EventsCalendar, type CalendarSlot } from '@/features/events/events-calendar'
-import { useCalendarDate } from '@/features/events/use-calendar-date'
-import { useCalendarView } from '@/features/events/use-calendar-view'
+import { useCalendarPosition } from '@/features/events/use-calendar-position'
 import { useRescheduleEvent } from '@/features/events/use-reschedule-event'
 import { getErrorMessage } from '@/lib/error-message'
 import { useNow } from '@/lib/use-now'
@@ -23,8 +22,7 @@ const NO_EVENTS: EventSummary[] = []
 export function CalendarPage(): React.JSX.Element {
   const now = useNow()
   const today = toLocalDate(now)
-  const [view, setView] = useCalendarView()
-  const [date, setDate] = useCalendarDate(today)
+  const [{ view, date }, changePosition] = useCalendarPosition(today)
   const [visibleTypes, setVisibleTypes] = useState<EventType[]>([...EVENT_TYPES])
   const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
   const { data: events, error, refetch } = useGetEventsQuery()
@@ -44,8 +42,8 @@ export function CalendarPage(): React.JSX.Element {
         date={date}
         today={today}
         visibleTypes={visibleTypes}
-        onViewChange={setView}
-        onDateChange={setDate}
+        onViewChange={(next) => changePosition({ view: next })}
+        onDateChange={(next) => changePosition({ date: next })}
         onVisibleTypesChange={setVisibleTypes}
         onCreate={() => setNewEvent({ startsAt: suggestStart(new Date()) })}
       />
@@ -62,10 +60,7 @@ export function CalendarPage(): React.JSX.Element {
             onOpen={({ id, applicationId }) => open(applicationId, id)}
             onCreateAt={createAt}
             onReschedule={reschedule}
-            onShowWeek={(next) => {
-              setView('week')
-              setDate(next)
-            }}
+            onShowWeek={(next) => changePosition({ view: 'week', date: next })}
           />
         )}
       </div>

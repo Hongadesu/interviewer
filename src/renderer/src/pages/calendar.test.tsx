@@ -140,6 +140,41 @@ describe('calendar period', () => {
     act(() => calendar.props.onShowWeek('2026-12-24'))
     expect(calendar.props).toMatchObject({ view: 'week', date: '2026-12-24' })
   })
+
+  it('should show the view in the address without remembering it', () => {
+    window.api = createFakeApi()
+    const unmount = mount('/calendar?date=2026-12-24&view=week')
+    expect(calendar.props).toMatchObject({ view: 'week', date: '2026-12-24' })
+    unmount()
+
+    mount()
+    expect(calendar.props.view).toBe('month')
+  })
+
+  it('should show the remembered view when the view in the address is unknown', () => {
+    localStorage.setItem('calendar-view', 'week')
+    renderCalendar('/calendar?view=year')
+    expect(calendar.props.view).toBe('week')
+  })
+
+  it('should keep the view in the address when only the date changes', async () => {
+    renderCalendar('/calendar?date=2026-12-24&view=week')
+    await user.click(screen.getByRole('button', { name: '下一週' }))
+    expect(calendar.props).toMatchObject({ view: 'week', date: '2026-12-31' })
+  })
+
+  it('given a view in the address, when another one is chosen, then it is used and remembered', async () => {
+    renderCalendar('/calendar?date=2026-12-24&view=week')
+    await user.click(screen.getByRole('button', { name: '月' }))
+    expect(calendar.props).toMatchObject({ view: 'month', date: '2026-12-24' })
+    expect(localStorage.getItem('calendar-view')).toBe('month')
+  })
+
+  it('given the month view in the address, when a busy day is requested, then its week is shown', () => {
+    renderCalendar('/calendar?view=month')
+    act(() => calendar.props.onShowWeek('2026-12-24'))
+    expect(calendar.props).toMatchObject({ view: 'week', date: '2026-12-24' })
+  })
 })
 
 describe('calendar events', () => {

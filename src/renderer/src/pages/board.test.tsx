@@ -10,12 +10,14 @@ import { createStore } from '@/app/store'
 import { createFakeApi } from '@/test/fake-api'
 
 const user = userEvent.setup()
+let router: ReturnType<typeof createMemoryRouter>
 
-function renderApp(applications: Partial<ApplicationDetail>[], path = '/'): void {
+function renderApp(applications: Partial<ApplicationDetail>[], path = '/board'): void {
   window.api = createFakeApi(applications)
+  router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <Provider store={createStore()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <RouterProvider router={router} />
     </Provider>
   )
 }
@@ -176,6 +178,59 @@ describe('creating an application', () => {
     await user.type(screen.getByRole('textbox', { name: /^職稱/ }), 'Engineer{Enter}')
     expect(await screen.findByText('Disk failure')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /^職稱/ })).toHaveValue('Engineer')
+  })
+})
+
+describe('board address', () => {
+  function findColumn(stage: string): Promise<HTMLElement> {
+    return screen.findByRole('region', { name: stage })
+  }
+
+  it('should show the board when the app is opened', async () => {
+    renderApp([ACME], '/')
+    expect(await findColumn('收藏')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/board')
+    expect(screen.getByRole('link', { name: '看板' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['with cards', 'saved', '收藏'],
+    ['without cards', 'offer', 'Offer']
+  ])(
+    'given a link to a stage %s, when the board opens, then the column is focused and briefly highlighted',
+    async (_, stage, label) => {
+      renderApp([ACME], `/board?stage=${stage}`)
+      const column = await findColumn(label)
+      expect(within(column).getByRole('heading', { name: label })).toHaveFocus()
+      expect(column).toHaveAttribute('data-highlighted')
+      expect(document.querySelectorAll('[data-highlighted]')).toHaveLength(1)
+
+      await waitFor(() => expect(column).not.toHaveAttribute('data-highlighted'), { timeout: 3000 })
+      expect(within(column).getByRole('heading', { name: label })).toHaveFocus()
+    }
+  )
+
+  it('should not highlight a column when the stage in the address is unknown', async () => {
+    renderApp([ACME], '/board?stage=unknown')
+    await findColumn('收藏')
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(document.querySelector('[data-highlighted]')).toBeNull()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('should remove only the stage from the address when the board has opened', async () => {
+    renderApp([ACME], '/board?stage=saved&status=deciding')
+    await findColumn('收藏')
+    await waitFor(() => expect(router.state.location.search).toBe('?status=deciding'))
+  })
+
+  it('should not highlight the column again when returning to the board', async () => {
+    renderApp([ACME], '/board?stage=saved')
+    await findColumn('收藏')
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    await act(() => router.navigate('/about'))
+    await act(() => router.navigate(-1))
+    expect(await findColumn('收藏')).not.toHaveAttribute('data-highlighted')
   })
 })
 

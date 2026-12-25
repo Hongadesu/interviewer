@@ -1,4 +1,4 @@
-import { createHashRouter, type RouteObject } from 'react-router'
+import { createHashRouter, Navigate, type RouteObject } from 'react-router'
 import { RootLayout } from '@/components/root-layout'
 import { AboutPage } from '@/pages/about'
 import { BoardPage } from '@/pages/board'
@@ -9,7 +9,8 @@ export const routes: RouteObject[] = [
     path: '/',
     Component: RootLayout,
     children: [
-      { index: true, Component: BoardPage },
+      { index: true, element: <Navigate to="/board" replace /> },
+      { path: 'board', Component: BoardPage },
       { path: 'calendar', Component: CalendarPage },
       { path: 'about', Component: AboutPage }
     ]

@@ -15,6 +15,7 @@ import { CloseApplication, type ClosingRequest } from './close-application'
 import { DeleteApplication } from './delete-application'
 import { DraggableCard } from './draggable-card'
 import { DroppableColumn, type DroppableColumnProps } from './droppable-column'
+import { useLinkedStage } from './use-linked-stage'
 import { useMoveApplication } from './use-move-application'
 
 export interface ApplicationsBoardProps {
@@ -38,6 +39,7 @@ export function ApplicationsBoard({
   const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const { containerRef, focusAfterMove } = useFocusAfterMove(applications)
+  const linkedStage = useLinkedStage(containerRef)
 
   const [selectedStatus, setStatus] = useStatusFilter()
   const restoreFocus = useFocusFallback()
@@ -125,6 +127,7 @@ export function ApplicationsBoard({
             stage={stage}
             applications={items}
             canReorder={!isFiltering}
+            isHighlighted={stage === linkedStage}
             emptyMessage={isFiltering ? '無符合結果' : undefined}
             {...(stage === 'closed' && {
               // Search results must stay visible, so the column cannot be collapsed meanwhile.

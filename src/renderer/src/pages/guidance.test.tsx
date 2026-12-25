@@ -68,7 +68,7 @@ function buildAllDay(type: EventType, days: number, id = 12): EventDetail {
 
 function renderApp(
   applications: Partial<ApplicationDetail>[],
-  path = '/',
+  path = '/board',
   prepareApi?: () => void
 ): void {
   window.api = createFakeApi(applications)
@@ -225,7 +225,7 @@ describe('guidance on the board', () => {
   })
 
   it('should hide the statuses and ignore the filter when the events cannot be loaded', async () => {
-    renderApp([buildAcme('applied', 9)], '/?status=waiting', () => {
+    renderApp([buildAcme('applied', 9)], '/board?status=waiting', () => {
       window.api.events.list = () => Promise.reject(new Error('Disk failure'))
     })
     expect(await screen.findByRole('article')).not.toHaveTextContent('該追蹤')
@@ -329,7 +329,7 @@ describe('events outside their stage', () => {
   it('should move a closed application when the reminder is used in the detail', async () => {
     renderApp(
       [{ ...buildAcme('closed', 1, [buildInterview(1)]), ...closed }],
-      '/?application=1&event=11'
+      '/board?application=1&event=11'
     )
     const status = await screen.findByRole('region', { name: '目前狀態' })
     expect(within(status).getByRole('button', { name: '取消行程' })).toBeInTheDocument()
@@ -369,7 +369,7 @@ describe('status filter', () => {
   })
 
   it('should combine the status with the keyword when both are used', async () => {
-    renderApp(applications, '/?status=waiting')
+    renderApp(applications, '/board?status=waiting')
     await waitFor(() => expect(getCompanies()).toEqual(['Globex']))
     await user.type(screen.getByRole('searchbox'), 'acme')
     expect(getCompanies()).toEqual([])
@@ -378,13 +378,13 @@ describe('status filter', () => {
   })
 
   it('should show every card when the status in the address is unknown', async () => {
-    renderApp(applications, '/?status=unknown')
+    renderApp(applications, '/board?status=unknown')
     await screen.findByRole('button', { name: '該追蹤 1' })
     expect(getCompanies()).toHaveLength(3)
   })
 
   it('should move focus to the filter when the handled card no longer matches', async () => {
-    renderApp([buildAcme('applied', 8)], '/?status=stale')
+    renderApp([buildAcme('applied', 8)], '/board?status=stale')
     await chooseNextStep('移到「面試階段」')
     await waitFor(() => expect(getCompanies()).toEqual([]))
     await waitFor(() => expect(screen.getByRole('button', { name: '該追蹤 0' })).toHaveFocus())
@@ -393,7 +393,7 @@ describe('status filter', () => {
 
 describe('guidance in the detail', () => {
   it('should record the result and suggest the next step when an interview has ended', async () => {
-    renderApp([buildAcme('interviewing', 2, [buildInterview(-1)])], '/?application=1')
+    renderApp([buildAcme('interviewing', 2, [buildInterview(-1)])], '/board?application=1')
     const status = await screen.findByRole('region', { name: '目前狀態' })
     await user.click(within(status).getByRole('button', { name: '記錄結果' }))
     await user.click(await screen.findByRole('radio', { name: '等待結果' }))
@@ -406,7 +406,7 @@ describe('guidance in the detail', () => {
   })
 
   it('should not repeat the actions when the same event is opened', async () => {
-    renderApp([buildAcme('interviewing', 2, [buildInterview(-1)])], '/?application=1&event=11')
+    renderApp([buildAcme('interviewing', 2, [buildInterview(-1)])], '/board?application=1&event=11')
     const status = await screen.findByRole('region', { name: '目前狀態' })
     expect(within(status).queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: '記錄結果' })).toHaveLength(1)
@@ -427,7 +427,10 @@ describe('guidance in the detail', () => {
   })
 
   it('should disappear and keep focus in the panel when the application is closed', async () => {
-    renderApp([buildAcme('interviewing', 2, [buildInterview(-1, 'failed')])], '/?application=1')
+    renderApp(
+      [buildAcme('interviewing', 2, [buildInterview(-1, 'failed')])],
+      '/board?application=1'
+    )
     await user.click(await screen.findByRole('button', { name: '結束應徵' }))
     await user.click(await screen.findByRole('button', { name: '移到已結束' }))
     await waitFor(() =>

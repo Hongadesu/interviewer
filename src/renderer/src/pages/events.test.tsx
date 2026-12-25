@@ -14,7 +14,7 @@ import { createFakeApi } from '@/test/fake-api'
 
 const user = userEvent.setup()
 
-function renderApp(events: EventDetail[] = [], path = '/'): void {
+function renderApp(events: EventDetail[] = [], path = '/board'): void {
   const application: Partial<ApplicationDetail> = {
     id: 1,
     company: 'Acme',
@@ -76,7 +76,7 @@ afterEach(() => {
   act(() => void toast.dismiss())
 })
 
-const EVENT_PATH = '/?application=1&event=11'
+const EVENT_PATH = '/board?application=1&event=11'
 
 describe('creating an event', () => {
   it('should preselect the application and update the card when created from the card menu', async () => {
@@ -90,7 +90,7 @@ describe('creating an event', () => {
   })
 
   it('should add the event to the timeline when created from the detail', async () => {
-    renderApp([], '/?application=1')
+    renderApp([], '/board?application=1')
     await user.click(await screen.findByRole('button', { name: '新增行程' }))
     const form = await screen.findByRole('dialog', { name: '新增行程' })
     await user.type(within(form).getByRole('textbox', { name: '名稱' }), 'Manager{Enter}')
@@ -169,14 +169,14 @@ describe('opened event', () => {
   })
 
   it('should show only the application when the event does not exist', async () => {
-    renderApp([], '/?application=1&event=99')
+    renderApp([], '/board?application=1&event=99')
     expect(await screen.findByRole('dialog', { name: 'Acme' })).toBeInTheDocument()
     expect(await screen.findByText('Build products')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '編輯行程' })).not.toBeInTheDocument()
   })
 
   it('should move focus to the event when it is chosen in the timeline', async () => {
-    renderApp([buildInterview(1)], '/?application=1')
+    renderApp([buildInterview(1)], '/board?application=1')
     await user.click(await screen.findByRole('button', { name: '第 1 輪面試' }))
     const region = await screen.findByRole('region', { name: '面試：第 1 輪面試' })
     await waitFor(() => expect(region.parentElement).toHaveFocus())

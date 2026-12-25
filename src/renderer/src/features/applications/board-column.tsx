@@ -35,13 +35,19 @@ export function BoardColumn({
   const label = STAGE_LABELS[stage]
   const className = cn(
     'flex h-full flex-col rounded-xl bg-muted/60 transition-[background-color,box-shadow] duration-300',
-    isHighlighted && 'ring-2 ring-primary',
+    'data-highlighted:ring-2 data-highlighted:ring-primary',
     isDropTarget && 'bg-accent ring-2 ring-ring'
   )
 
   if (isCollapsed) {
     return (
-      <section ref={ref} aria-label={label} className={cn(className, 'w-11 shrink-0')}>
+      <section
+        ref={ref}
+        data-stage={stage}
+        data-highlighted={isHighlighted || undefined}
+        aria-label={label}
+        className={cn(className, 'w-11 shrink-0')}
+      >
         <button
           type="button"
           aria-expanded={false}
@@ -61,12 +67,19 @@ export function BoardColumn({
   return (
     <section
       ref={ref}
+      data-stage={stage}
+      data-highlighted={isHighlighted || undefined}
       aria-labelledby={headingId}
       className={cn(className, 'min-w-40 flex-1 basis-0')}
     >
       <header className="flex h-11 items-center gap-2 px-3">
         <StageDot stage={stage} />
-        <h2 id={headingId} className="text-sm font-medium">
+        <h2
+          id={headingId}
+          // Links to the column move focus here.
+          tabIndex={-1}
+          className="rounded-sm text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
           {label}
         </h2>
         <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
