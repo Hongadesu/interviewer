@@ -59,7 +59,7 @@ export function GuideHint({
             role="note"
             className="flex w-64 items-start gap-2.5 rounded-lg bg-popover p-3 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
           >
-            <p id={textId} className="min-w-0 flex-1">
+            <p id={textId} className="min-w-0 flex-1 text-balance">
               {text}
             </p>
             <Button

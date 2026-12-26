@@ -20,12 +20,15 @@ import { useMoveApplication } from './use-move-application'
 
 export interface ApplicationsBoardProps {
   applications: ApplicationSummary[]
+  /** Clears the search whenever it changes. */
+  searchResetKey?: number
   onOpen: (id: number) => void
   onCreate: () => void
 }
 
 export function ApplicationsBoard({
   applications,
+  searchResetKey,
   onOpen,
   onCreate
 }: ApplicationsBoardProps): React.JSX.Element {
@@ -33,11 +36,16 @@ export function ApplicationsBoard({
   const move = useMoveApplication()
   const { data: events } = useGetEventsQuery()
   const [keyword, setKeyword] = useState('')
+  const [lastResetKey, setLastResetKey] = useState(searchResetKey)
   const [isClosedCollapsed, setIsClosedCollapsed] = useState(false)
   const [pendingClose, setPendingClose] = useState<ClosingRequest | null>(null)
   const [deleting, setDeleting] = useState<ApplicationSummary | null>(null)
   const [newEvent, setNewEvent] = useState<EventFormDefaults | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
+  if (searchResetKey !== lastResetKey) {
+    setLastResetKey(searchResetKey)
+    setKeyword('')
+  }
   const { containerRef, focusAfterMove } = useFocusAfterMove(applications)
   const linkedStage = useLinkedStage(containerRef)
 

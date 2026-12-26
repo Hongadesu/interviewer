@@ -22,7 +22,8 @@ export function TodayPage(): React.JSX.Element {
           onRetry={applications.refetch}
         />
       )
-    if (applications.data?.length === 0) return <BoardEmptyState onCreate={onCreate} onShowGuides={onShowGuides} />
+    if (applications.data?.length === 0)
+      return <BoardEmptyState onCreate={onCreate} onShowGuides={onShowGuides} />
     // Without the events, the numbers would be misleading.
     if (!events.data && events.error)
       return (
