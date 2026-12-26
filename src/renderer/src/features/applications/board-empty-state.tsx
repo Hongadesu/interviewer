@@ -1,13 +1,6 @@
 import { BriefcaseBusinessIcon, PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 
 export interface BoardEmptyStateProps {
   onCreate: () => void
@@ -24,10 +17,7 @@ export function BoardEmptyState({
         <EmptyMedia variant="icon">
           <BriefcaseBusinessIcon />
         </EmptyMedia>
-        <EmptyTitle>從第一個職缺開始</EmptyTitle>
-        <EmptyDescription>
-          記錄每個應徵走到哪一步，安排面試與期限，每天打開就知道該做什麼。資料只存在這台電腦。
-        </EmptyDescription>
+        <EmptyTitle>求職，從記錄開始</EmptyTitle>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center">
         <Button data-onboarding="first-application" onClick={onCreate}>

@@ -130,7 +130,7 @@ describe('recording an application', () => {
   it('should point out the button of the empty page when there is no application', async () => {
     renderApp([], '/settings')
     await choose(/^記錄應徵資訊/)
-    await screen.findByText('從第一個職缺開始')
+    await screen.findByText('求職，從記錄開始')
     await expectGuide(getFirstCreateButton, /從這裡新增應徵/)
     expect(getPath()).toBe('/')
     expect(getFirstCreateButton()).toHaveFocus()
