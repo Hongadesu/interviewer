@@ -9,7 +9,7 @@ import { TodayOverview } from '@/features/today/today-overview'
 import { getErrorMessage } from '@/lib/error-message'
 
 export function TodayPage(): React.JSX.Element {
-  const { onCreate } = useOutletContext<LayoutContext>()
+  const { onCreate, onShowGuides } = useOutletContext<LayoutContext>()
   const applications = useGetApplicationsQuery()
   const events = useGetEventsQuery()
 
@@ -22,7 +22,7 @@ export function TodayPage(): React.JSX.Element {
           onRetry={applications.refetch}
         />
       )
-    if (applications.data?.length === 0) return <BoardEmptyState onCreate={onCreate} />
+    if (applications.data?.length === 0) return <BoardEmptyState onCreate={onCreate} onShowGuides={onShowGuides} />
     // Without the events, the numbers would be misleading.
     if (!events.data && events.error)
       return (

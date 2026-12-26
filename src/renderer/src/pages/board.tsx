@@ -8,7 +8,7 @@ import { useOpenedDetail } from '@/features/applications/use-opened-detail'
 import { getErrorMessage } from '@/lib/error-message'
 
 export function BoardPage(): React.JSX.Element {
-  const { onCreate } = useOutletContext<LayoutContext>()
+  const { onCreate, onShowGuides } = useOutletContext<LayoutContext>()
   const { data: applications, error, refetch } = useGetApplicationsQuery()
   const { open } = useOpenedDetail()
 
@@ -19,7 +19,7 @@ export function BoardPage(): React.JSX.Element {
           <LoadError title="無法載入應徵" message={getErrorMessage(error)!} onRetry={refetch} />
         )
       )
-    if (applications.length === 0) return <BoardEmptyState onCreate={onCreate} />
+    if (applications.length === 0) return <BoardEmptyState onCreate={onCreate} onShowGuides={onShowGuides} />
     return (
       <ApplicationsBoard
         applications={applications}
