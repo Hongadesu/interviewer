@@ -129,3 +129,21 @@
     @apply font-sans;
   }
 }
+
+/* Unlayered, so that it overrides the `outline-none` of the controls. */
+[data-guide-highlight] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-guide-highlight] {
+    animation: guide-highlight 0.8s ease-in-out 3;
+  }
+}
+
+@keyframes guide-highlight {
+  50% {
+    outline-color: transparent;
+  }
+}

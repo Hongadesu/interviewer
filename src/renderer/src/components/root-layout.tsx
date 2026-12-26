@@ -7,11 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { ApplicationDetailPanel } from '@/features/applications/application-detail-panel'
 import { CreateApplication } from '@/features/applications/create-application'
+import { HelpButton } from '@/features/onboarding/help-button'
+import { Onboarding } from '@/features/onboarding/onboarding'
 import { cn } from '@/lib/utils'
 import { MAIN_ID } from './focus-main'
 
 export interface LayoutContext {
   onCreate: () => void
+  onShowGuides: () => void
 }
 
 const links = [
@@ -27,7 +30,11 @@ export function RootLayout(): React.JSX.Element {
   const dispatch = useAppDispatch()
   const isBoard = useMatch('/board') !== null
   const [isCreating, setIsCreating] = useState(false)
-  const context: LayoutContext = { onCreate: () => setIsCreating(true) }
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
+  const context: LayoutContext = {
+    onCreate: () => setIsCreating(true),
+    onShowGuides: () => setIsHelpOpen(true)
+  }
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -63,12 +70,19 @@ export function RootLayout(): React.JSX.Element {
             </NavLink>
           ))}
         </nav>
-        {!isBoard && (
-          <Button variant="outline" size="sm" onClick={context.onCreate}>
-            <PlusIcon />
-            新增應徵
-          </Button>
-        )}
+        <HelpButton isOpen={isHelpOpen} onClick={context.onShowGuides}>
+          {!isBoard && (
+            <Button
+              data-onboarding="create-application"
+              variant="outline"
+              size="sm"
+              onClick={context.onCreate}
+            >
+              <PlusIcon />
+              新增應徵
+            </Button>
+          )}
+        </HelpButton>
         <Button
           variant="ghost"
           size="icon"
@@ -83,6 +97,7 @@ export function RootLayout(): React.JSX.Element {
       </main>
       <ApplicationDetailPanel />
       <CreateApplication open={isCreating} onClose={() => setIsCreating(false)} />
+      <Onboarding isDialogOpen={isHelpOpen} onDialogClose={() => setIsHelpOpen(false)} />
       <Toaster theme={theme} position="bottom-center" />
     </div>
   )

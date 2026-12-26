@@ -352,7 +352,7 @@ describe('today over time', () => {
 describe('today without data', () => {
   it('should offer to create an application when there is none', async () => {
     renderApp([])
-    expect(await screen.findByText('從第一個職缺開始')).toBeInTheDocument()
+    expect(await screen.findByText('求職，從記錄開始')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '走到哪一步' })).not.toBeInTheDocument()
   })
 

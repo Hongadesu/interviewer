@@ -108,7 +108,7 @@ export function CalendarToolbar({
         {onExport && (
           <ExportButton count={exportCount} isExporting={isExporting} onClick={onExport} />
         )}
-        <Button onClick={onCreate}>
+        <Button data-onboarding="create-event" onClick={onCreate}>
           <PlusIcon />
           新增行程
         </Button>
