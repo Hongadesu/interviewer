@@ -1,8 +1,9 @@
 import { combineSlices, configureStore } from '@reduxjs/toolkit'
+import onboardingSlice from '@/features/onboarding/onboarding-slice'
 import { api } from './api'
 import themeSlice from './theme-slice'
 
-const rootReducer = combineSlices(themeSlice, api)
+const rootReducer = combineSlices(themeSlice, onboardingSlice, api)
 
 export type RootState = ReturnType<typeof rootReducer>
 
