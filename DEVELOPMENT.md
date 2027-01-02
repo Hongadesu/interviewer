@@ -3,7 +3,7 @@
 需要 Node.js 22.22 以上（建議版本見 `.nvmrc`）。
 
 ```bash
-nvm use 24.14.1
+nvm use 22.22
 npm install
 npm run dev
 ```
