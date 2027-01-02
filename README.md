@@ -40,7 +40,7 @@ interviewer 是一款追蹤求職進度的桌面 app，把職缺收集到看板�
 ```bash
 git clone https://github.com/Hongadesu/interviewer.git
 cd interviewer
-nvm use 24.14.1
+nvm use 22.22
 npm install
 npm run dev
 ```
